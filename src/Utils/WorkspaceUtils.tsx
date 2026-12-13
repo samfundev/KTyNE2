@@ -68,18 +68,21 @@ const getTabsets = (model: KTyNEWorkspaceModel): KTyNETabsetNode[] => {
   return tabsets.concat(model.floating ?? []);
 };
 
-/** Docked tabsets that can't be collapsed (e.g. ones created by dragging a tab to a new spot). */
+/** The main manuals tabset can't be collapsed (it's where manuals open); every other docked tabset can. */
+const shouldBeCollapsible = (tabsetId: string) => tabsetId !== MANUALS_TABSET_ID;
+
+/** Docked tabsets whose collapsibility needs fixing (e.g. ones created by dragging a tab to a new spot). */
 const getNonCollapsibleTabsetIds = (model: KTyNEWorkspaceModel) => {
   const ids: string[] = [];
   const visit = (node: WorkspaceNode<KTyNETabData>) => {
     if (node.type !== "tabset") node.children.forEach(visit);
-    else if (!node.collapsible) ids.push(node.id);
+    else if (!node.collapsible && shouldBeCollapsible(node.id)) ids.push(node.id);
   };
   visit(model.root);
   return ids;
 };
 
-/** Makes every docked tabset collapsible (floating tabsets always are). */
+/** Makes every docked tabset collapsible (floating tabsets always are), except the main manuals tabset. */
 const makeTabsetsCollapsible = (
   model: KTyNEWorkspaceModel
 ): KTyNEWorkspaceModel => {
@@ -87,7 +90,9 @@ const makeTabsetsCollapsible = (
     node: WorkspaceNode<KTyNETabData>
   ): WorkspaceNode<KTyNETabData> =>
     node.type === "tabset"
-      ? { ...node, collapsible: true }
+      ? shouldBeCollapsible(node.id)
+        ? { ...node, collapsible: true }
+        : { ...node, collapsible: false, collapsed: false }
       : { ...node, children: node.children.map(visit) };
   return { ...model, root: visit(model.root) };
 };
