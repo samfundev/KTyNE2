@@ -2,6 +2,20 @@ import { useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
 
+const ALPHABET_ENCODINGS = [
+  "decimal",
+  "binary",
+  "morse",
+  "braille",
+  "maritimeFlags",
+  "semaphore",
+  "pigpen",
+  "sga",
+  "lombax",
+  "zoni",
+] as const;
+type AlphabetEncoding = (typeof ALPHABET_ENCODINGS)[number];
+
 /** Every setting, with its default value. */
 const SETTING_DEFAULTS = {
   pageCloseConfirmation: false,
@@ -12,6 +26,10 @@ const SETTING_DEFAULTS = {
   cbsWarnings: false,
   /** Clicking a manual in the search list opens a new tab, rather than a preview tab the next one replaces. */
   alwaysOpenNewTab: false,
+  /** The ways the Alphabet tool shows each letter (besides the letter itself). */
+  alphabetEncodings: ["decimal"] as AlphabetEncoding[],
+  /** The Alphabet tool numbers letters from 0 rather than 1. */
+  alphabetIndexByZero: false,
   /** The rule seed manuals are shown with (1 is the game's normal rules). */
   ruleSeed: 1,
   /** Only offer manuals in this language (or English, if a module has none); "" for every language. */
@@ -127,5 +145,5 @@ window.addEventListener("storage", (event) => {
 const useSetting = <K extends SettingId>(id: K): Settings[K] =>
   useSyncExternalStore(subscribe, () => getSetting(id));
 
-export { getSetting, setSetting, useSetting, isValidRuleSeed };
-export type { SettingId, Settings, Theme };
+export { ALPHABET_ENCODINGS, getSetting, setSetting, useSetting, isValidRuleSeed };
+export type { AlphabetEncoding, SettingId, Settings, Theme };

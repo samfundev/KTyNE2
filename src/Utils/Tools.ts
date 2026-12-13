@@ -27,8 +27,8 @@ const TOOLS: Record<ToolId, ToolInfo> = {
     title: "Alphabet",
     underLineIndex: 0,
     shortCutKey: "a",
-    width: 480,
-    height: 230,
+    width: 640,
+    height: 480,
     Component: Alphabet,
   },
   baseConverter: {

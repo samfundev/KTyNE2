@@ -27,6 +27,19 @@
   font-family: "NotoSansMono";
   src: url("/fonts/NotoSansMono.ttf") format("truetype");
 }
+/* Alphabets for the Alphabet tool (copies of the repository's fonts) */
+@font-face {
+  font-family: "SGA";
+  src: url("/fonts/SGA.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Lombax";
+  src: url("/fonts/Lombax.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Zoni";
+  src: url("/fonts/Zoni.otf") format("opentype");
+}
 
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
