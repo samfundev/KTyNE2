@@ -5,7 +5,8 @@ type ToolId =
   | "grid"
   | "calculator"
   | "calculatorV2"
-  | "timer";
+  | "timer"
+  | "counter";
 
 /** Fields every kind of tab has. */
 type TabDataBase = {

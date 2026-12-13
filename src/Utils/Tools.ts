@@ -5,6 +5,7 @@ import BaseConverter from "../Components/BaseConverter";
 import CaesarCipher from "../Components/CaesarCipher";
 import Calculator from "../Components/Calculator";
 import CalculatorV2 from "../Components/CalculatorV2";
+import Counter from "../Components/Counter";
 import GridPopup from "../Components/GridPopup";
 import TimerPopup from "../Components/Timer";
 
@@ -44,6 +45,14 @@ const TOOLS: Record<ToolId, ToolInfo> = {
     width: 420,
     height: 220,
     Component: CaesarCipher,
+  },
+  counter: {
+    title: "Counter",
+    underLineIndex: 0,
+    shortCutKey: "c",
+    width: 420,
+    height: 300,
+    Component: Counter,
   },
   grid: {
     title: "Grid",
