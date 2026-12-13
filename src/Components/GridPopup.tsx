@@ -22,6 +22,14 @@ const defaultColors: ColorChoiceType[] = [
   { shortCut: "v", color: "#800080" },
 ];
 
+type EdgeState = "on" | "dashed";
+/** The next state when an edge is clicked: off → on → dashed → off */
+const nextEdgeState = (state?: EdgeState): EdgeState | undefined =>
+  state === undefined ? "on" : state === "on" ? "dashed" : undefined;
+
+/** Grid padding (p-2), in pixels */
+const GRID_PADDING = 8;
+
 const GridPopup = () => {
   const [rows, setRows] = useState(5);
   const [cols, setCols] = useState(5);
@@ -30,11 +38,21 @@ const GridPopup = () => {
   const [paintEnabled, setPaintEnabled] = useState<boolean>(true);
   const [paintOnHover, setPaintOnHover] = useState<boolean>(false);
   const [resetToggle, setResetToggle] = useState<boolean>(false);
+  // Edges by key: "h:row:col" is the top of a square, "v:row:col" the left (0-based, so the last
+  // row and column also have edges along the bottom and right)
+  const [edges, setEdges] = useState<Record<string, EdgeState>>({});
+  // The square taking typed input
+  const [focusedCell, setFocusedCell] = useState<{
+    row: number;
+    col: number;
+  }>();
 
   const cellArr: ReactNode[] = [];
 
   const resetGrid = () => {
     setResetToggle(!resetToggle);
+    setEdges({});
+    setFocusedCell(undefined);
   };
 
   useEffect(() => {
@@ -122,10 +140,50 @@ const GridPopup = () => {
           paintEnabled={paintEnabled}
           paintOnHover={paintOnHover}
           setPaintOnHover={setPaintOnHover}
+          onFocus={() => setFocusedCell({ row: row - 1, col: col - 1 })}
+          onBlur={() => setFocusedCell(undefined)}
         />
       );
     }
   }
+
+  const cellPx = cellSize * 12;
+  const origin = GRID_PADDING + cellPx;
+  const toggleEdge = (key: string) =>
+    setEdges((edges) => {
+      const { [key]: state, ...rest } = edges;
+      const next = nextEdgeState(state);
+      return next ? { ...rest, [key]: next } : rest;
+    });
+
+  const edgeElements: ReactNode[] = [];
+  for (let row = 0; row <= rows; row++)
+    for (let col = 0; col <= cols; col++) {
+      if (col < cols)
+        edgeElements.push(
+          <Edge
+            key={`h:${row}:${col}`}
+            horizontal
+            x={origin + col * cellPx}
+            y={origin + row * cellPx}
+            length={cellPx}
+            state={edges[`h:${row}:${col}`]}
+            onClick={() => toggleEdge(`h:${row}:${col}`)}
+          />
+        );
+      if (row < rows)
+        edgeElements.push(
+          <Edge
+            key={`v:${row}:${col}`}
+            horizontal={false}
+            x={origin + col * cellPx}
+            y={origin + row * cellPx}
+            length={cellPx}
+            state={edges[`v:${row}:${col}`]}
+            onClick={() => toggleEdge(`v:${row}:${col}`)}
+          />
+        );
+    }
 
   return (
     <div className="pt-2 flex flex-col" key={String(resetToggle)}>
@@ -165,13 +223,25 @@ const GridPopup = () => {
         </div>
       </div>
       <div
-        className="grid w-fit h-fit p-2 self-center"
+        className="relative grid w-fit h-fit p-2 self-center"
         style={{
           gridTemplateColumns: `repeat(${cols + 1}, 1fr)`,
           gridTemplateRows: `repeat(${rows + 1}, 1fr)`,
         }}
       >
         {cellArr.map((cell) => cell)}
+        {focusedCell && focusedCell.row < rows && focusedCell.col < cols && (
+          <div
+            className="absolute pointer-events-none z-10 shadow-[inset_0_0_0_2px_#3b82f6,inset_0_0_0_4px_#ffffff]"
+            style={{
+              left: origin + focusedCell.col * cellPx + 2,
+              top: origin + focusedCell.row * cellPx + 2,
+              width: cellPx - 4,
+              height: cellPx - 4,
+            }}
+          />
+        )}
+        {edgeElements}
       </div>
       <div className="flex gap-2 self-center">
         <div className="grid grid-cols-4 grid-rows-3 w-fit h-fit cancel-drag">
@@ -285,7 +355,11 @@ const Cell = ({
   paintEnabled,
   paintOnHover,
   setPaintOnHover,
+  onFocus,
+  onBlur,
 }: {
+  onFocus: () => void;
+  onBlur: () => void;
   currentColor: string;
   size: number;
   setPaintOnHover: (val: boolean) => void;
@@ -313,10 +387,69 @@ const Cell = ({
           setPaintOnHover(true);
         }
       }}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onMouseEnter={() => {
         if (paintOnHover && paintEnabled) setBgColor(currentColor);
       }}
     ></div>
+  );
+};
+
+/**
+ * An edge along a square, clicked to turn it on, dashed or off. It's a strip along the line
+ * between squares, a little way into each (short of the corners, which belong to no edge).
+ */
+const Edge = ({
+  horizontal,
+  x,
+  y,
+  length,
+  state,
+  onClick,
+}: {
+  horizontal: boolean;
+  x: number;
+  y: number;
+  length: number;
+  state?: EdgeState;
+  onClick: () => void;
+}) => {
+  const thickness = Math.min(12, Math.max(6, Math.round(length / 3)));
+  const along = length - thickness;
+  const hitArea = horizontal
+    ? {
+        left: x + thickness / 2,
+        top: y - thickness / 2,
+        width: along,
+        height: thickness,
+      }
+    : {
+        left: x - thickness / 2,
+        top: y + thickness / 2,
+        width: thickness,
+        height: along,
+      };
+  // The line covers the two squares' borders (2px each)
+  const line = `4px ${state === "dashed" ? "dashed" : "solid"} #000000`;
+
+  return (
+    <div
+      className="group absolute z-20 cancel-drag cursor-pointer flex items-center justify-center"
+      style={hitArea}
+      title={`Edge: ${state ?? "off"} (click to change)`}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+    >
+      <div
+        className={`shrink-0 ${state ? "" : "opacity-0 group-hover:opacity-30"}`}
+        style={
+          horizontal
+            ? { width: length + 3, borderTop: line }
+            : { height: length + 3, borderLeft: line }
+        }
+      />
+    </div>
   );
 };
 
