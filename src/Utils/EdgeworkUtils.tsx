@@ -20,6 +20,13 @@ const PORT_ALIASES: Record<string, Port[]> = {
   stereorca: ["rca"],
   stereo: ["rca"],
   ster: ["rca"],
+  ac: ["ac"],
+  component: ["component"],
+  composite: ["composite"],
+  hdmi: ["hdmi"],
+  vga: ["vga"],
+  usb: ["usb"],
+  pcmcia: ["pcmcia"],
   sp: ["serial", "parallel"],
   all2: ["serial", "parallel"],
   all4: ["dvi", "rca", "rj", "ps2"],
@@ -36,20 +43,41 @@ export const parsePorts = (portString: string): Port[][] =>
         .flatMap((name) => PORT_ALIASES[name] ?? [])
   );
 
-/** Parses indicators separated by spaces, e.g. "FRK CLR". */
-export const parseInds = (indList: string): Ind[] => {
-  return indList
-    .split(/[\s,;]+/)
-    .map((ind) => ind.toLowerCase())
-    .filter((ind) => isValidInd(ind))
-    .map((ind) => ind as Ind);
+/** The colours of indicators from the Multiple Widgets mod (instead of being lit or unlit). */
+export const INDICATOR_COLORS = [
+  "black",
+  "white",
+  "gray",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+  "purple",
+  "magenta",
+] as const;
+export type IndicatorColor = (typeof INDICATOR_COLORS)[number];
+
+export type Ind = { label: string; lit: boolean; color?: IndicatorColor };
+
+/** An indicator: 3 letters, maybe with a colour ("FRK:red"), and a * before or after if it's lit. */
+const INDICATOR_PATTERN = /^\*?([a-z]{3})(?::([a-z]+))?\*?$/i;
+
+const parseIndicator = (token: string, lit: boolean): Ind | undefined => {
+  const match = token.match(INDICATOR_PATTERN);
+  if (!match) return undefined;
+  const [, label, colorName] = match;
+  if (colorName === undefined) return { label: label.toUpperCase(), lit };
+  const color = INDICATOR_COLORS.find((color) => color === colorName.toLowerCase());
+  return color ? { label: label.toUpperCase(), lit, color } : undefined;
 };
 
-function isValidInd(value: string): value is Ind {
-  return /^[a-z]{3}$/i.test(value);
-}
-
-export type Ind = string;
+/** Parses indicators separated by spaces, e.g. "FRK CLR" or "FRK:red". */
+export const parseInds = (indList: string, lit: boolean): Ind[] =>
+  indList
+    .split(/[\s,;]+/)
+    .map((token) => parseIndicator(token, lit))
+    .filter((ind) => ind !== undefined);
 
 export const PORTS = [
   "rj",
@@ -58,8 +86,19 @@ export const PORTS = [
   "rca",
   "parallel",
   "serial",
+  // From the Multiple Widgets mod
+  "ac",
+  "component",
+  "composite",
+  "hdmi",
+  "vga",
+  "usb",
+  "pcmcia",
 ] as const;
 export type Port = (typeof PORTS)[number];
+
+/** Ports that are drawn on the game's standard port plates. */
+export const STANDARD_PORTS: Port[] = ["rj", "ps2", "dvi", "rca", "parallel", "serial"];
 
 /** Edgework, as entered in the Edgework form. */
 export type EdgeworkFields = {
@@ -78,6 +117,13 @@ const PORT_NAMES: Record<Port, string> = {
   rj: "RJ-45",
   rca: "Stereo RCA",
   serial: "Serial",
+  ac: "AC",
+  component: "Component",
+  composite: "Composite",
+  hdmi: "HDMI",
+  vga: "VGA",
+  usb: "USB",
+  pcmcia: "PCMCIA",
 };
 
 /**
@@ -106,39 +152,49 @@ export const parseEdgeworkString = (text: string): EdgeworkFields => {
   if (pair) [batteries, holders] = [batteries ?? pair[1], holders ?? pair[2]];
 
   const tokens = rest.split(/[\s/,;]+/).filter(Boolean);
-  const indicatorPattern = /^\*?([a-z]{3})\*?$/i;
-  const indicators = tokens.filter((token) => indicatorPattern.test(token));
+  const indicators = tokens.filter((token) => INDICATOR_PATTERN.test(token));
   // With any * in the edgework, only those indicators are lit; otherwise it's the ones in capitals
   const usesStars = indicators.some((token) => token.includes("*"));
   const isLit = (token: string) =>
-    usesStars ? token.includes("*") : token === token.toUpperCase();
+    usesStars
+      ? token.includes("*")
+      : token.split(":")[0] === token.split(":")[0].toUpperCase();
 
   const litInds: string[] = [];
   const unlitInds: string[] = [];
   let serial = "";
   for (const token of tokens) {
-    const indicator = token.match(indicatorPattern);
-    if (indicator) (isLit(token) ? litInds : unlitInds).push(indicator[1]);
+    const indicator = parseIndicator(token, isLit(token));
+    if (indicator)
+      (indicator.lit ? litInds : unlitInds).push(formatIndicator(indicator, false));
     else if (/^[a-z0-9]{6}$/i.test(token) && !serial) serial = token;
   }
 
   return {
     batteries: batteries === undefined ? null : parseInt(batteries),
     holders: holders === undefined ? null : parseInt(holders),
-    litInds: litInds.join(" ").toUpperCase(),
-    unlitInds: unlitInds.join(" ").toUpperCase(),
+    litInds: litInds.join(" "),
+    unlitInds: unlitInds.join(" "),
     portPlates: plates.join(" "),
     serial: serial.toUpperCase(),
   };
 };
 
+/**
+ * Writes an indicator the way it's entered, e.g. "FRK" or "FRK:red". When marking which are lit
+ * (on one line), lit ones are "*FRK" and unlit ones "frk", which reads the same either way.
+ */
+const formatIndicator = (ind: Ind, markLit: boolean) => {
+  const label = markLit ? (ind.lit ? `*${ind.label}` : ind.label.toLowerCase()) : ind.label;
+  return `${label}${ind.color ? `:${ind.color}` : ""}`;
+};
+
 /** Writes edgework on one line (the format parseEdgeworkString reads). */
 export const formatEdgework = (fields: EdgeworkFields): string => {
   const inds = [
-    ...parseInds(fields.litInds).map((ind) => `*${ind.toUpperCase()}`),
-    // Lower case, so they're unlit even with no * on the line
-    ...parseInds(fields.unlitInds).map((ind) => ind.toLowerCase()),
-  ];
+    ...parseInds(fields.litInds, true),
+    ...parseInds(fields.unlitInds, false),
+  ].map((ind) => formatIndicator(ind, true));
   const plates = parsePorts(fields.portPlates).map((plate) => {
     const ports = plate.map((port) => PORT_NAMES[port]);
     return `[${ports.join(", ") || "Empty"}]`;
@@ -152,3 +208,27 @@ export const formatEdgework = (fields: EdgeworkFields): string => {
     .filter(Boolean)
     .join(" // ");
 };
+
+/** A bomb's edgework. */
+export type Bomb = {
+  batteries: number;
+  holders: number;
+  indicators: Ind[];
+  portPlates: Port[][];
+  serial: string;
+};
+
+export const fieldsToBomb = (fields: EdgeworkFields): Bomb => ({
+  batteries: fields.batteries || 0,
+  holders: fields.holders || 0,
+  indicators: [
+    ...parseInds(fields.litInds, true),
+    ...parseInds(fields.unlitInds, false),
+  ],
+  portPlates: parsePorts(fields.portPlates),
+  serial: fields.serial.trim().toUpperCase(),
+});
+
+/** Battery holders, indicators and port plates (the serial number isn't counted). */
+export const countWidgets = (bomb: Bomb) =>
+  bomb.holders + bomb.indicators.length + bomb.portPlates.length;

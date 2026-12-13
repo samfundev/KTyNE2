@@ -8,8 +8,8 @@ import {
   EdgeworkFields,
   formatEdgework,
   parseEdgeworkString,
-  parseInds,
-  parsePorts,
+  fieldsToBomb,
+  countWidgets,
 } from "../Utils/EdgeworkUtils";
 import LabelInput from "./LabelInput";
 import { setSetting, useSetting } from "../Utils/Settings";
@@ -62,16 +62,8 @@ const EdgeworkModal = ({
     setTimeout(() => firstInputRef.current?.focus());
   };
 
-  const renderEdgework = () => (
-    <Edgework
-      batteries={fields.batteries || 0}
-      holders={fields.holders || 0}
-      litInds={parseInds(fields.litInds)}
-      unlitInds={parseInds(fields.unlitInds)}
-      portPlates={parsePorts(fields.portPlates)}
-      serial={fields.serial}
-    />
-  );
+  const bomb = fieldsToBomb(fields);
+  const renderEdgework = () => <Edgework bomb={bomb} />;
 
   const handleFormSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -91,11 +83,7 @@ const EdgeworkModal = ({
     firstInputRef.current?.focus();
   };
 
-  const widgetCount =
-    (fields.holders || 0) +
-    parseInds(fields.litInds).length +
-    parseInds(fields.unlitInds).length +
-    parsePorts(fields.portPlates).length;
+  const widgetCount = countWidgets(bomb);
 
   return (
     <CustomDialog
@@ -127,8 +115,8 @@ const EdgeworkModal = ({
             />
             <p className="text-sm text-gray-500 mt-1 w-125">
               Batteries and holders (2B 1H, 2 in 1 or 2/1), indicators (lit ones
-              with a *, or in capitals if there are no *), port plates in brackets,
-              and the serial number, in any order.
+              with a *, or in capitals if there are no *; FRK:red for a colour),
+              port plates in brackets, and the serial number, in any order.
             </p>
           </div>
         ) : (
@@ -170,7 +158,7 @@ const EdgeworkModal = ({
           <LabelInput
             labelText="Unlit Indicators"
             id="unlit-inds"
-            placeholder="ex: SIG NSA"
+            placeholder="ex: SIG NSA:blue"
             value={unlitInds}
             setValue={(newVal) => setUnlitInds(newVal)}
           />
@@ -178,7 +166,7 @@ const EdgeworkModal = ({
         <LabelInput
           labelText="Ports"
           id="ports-input"
-          placeholder="ex: (dvi ps2) (para serial) (empty)"
+          placeholder="ex: (dvi ps2) (para serial) (empty) (usb hdmi)"
           inputClassName="!w-125"
           value={portPlates}
           setValue={(newVal) => setPortPlates(newVal)}
