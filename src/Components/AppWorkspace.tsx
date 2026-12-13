@@ -484,6 +484,45 @@ const renderEmptyTabset = (tabset: KTyNETabsetNode) =>
 
 const renderSeparator = () => <Separator className="ws-separator" />;
 
+/**
+ * Makes a tabset the active one (the one whose selected tab is marked), as if it had been focused.
+ *
+ * ℹ️ The workspace only notices interaction with a tabset's own elements: tab content is rendered
+ * in a portal (so it keeps its state when tabs move), whose events don't reach the tabset's
+ * handlers, and there's no method to set the active tabset. A focusin event (which doesn't move
+ * focus) reaches the tabset's focus handler.
+ */
+const activateTabset = (tabset: Element | null | undefined) => {
+  if (!tabset || tabset.hasAttribute("data-tabset-active")) return;
+  tabset.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+};
+
+/** Clicking or focusing a tab's content (including a manual, in an iframe) makes its tabset active. */
+const useActivateTabsetOnContentInteraction = () => {
+  useEffect(() => {
+    const handleInteraction = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.(".ws-tab-content"))
+        activateTabset(target.closest(".ws-tabset"));
+    };
+    // Clicks in an iframe don't reach this page, but focus moving into it blurs the window
+    const handleBlur = () =>
+      setTimeout(() => {
+        const focused = document.activeElement;
+        if (focused instanceof HTMLIFrameElement)
+          activateTabset(focused.closest(".ws-tabset"));
+      });
+    document.addEventListener("pointerdown", handleInteraction, true);
+    document.addEventListener("focusin", handleInteraction, true);
+    window.addEventListener("blur", handleBlur);
+    return () => {
+      document.removeEventListener("pointerdown", handleInteraction, true);
+      document.removeEventListener("focusin", handleInteraction, true);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, []);
+};
+
 const AppWorkspace = ({
   workspaceRef,
   defaultModel,
@@ -496,6 +535,7 @@ const AppWorkspace = ({
     meta: WorkspaceChangedMeta
   ) => void;
 }) => {
+  useActivateTabsetOnContentInteraction();
   return (
     <Workspace<KTyNETabData>
       // Full width (rather than flex-1) so the sidebar shrinks to its minimum width
