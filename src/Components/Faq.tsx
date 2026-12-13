@@ -1,8 +1,9 @@
 import { ReactNode } from "react";
+import Changelog from "./Changelog";
 
 const Faq = () => {
   return (
-    <div className="mb-8 max-w-200 max-h-[80vh] overflow-auto border-b-2 border-black dark:border-gray-500">
+    <div className="mb-8 max-w-200 max-h-[70vh] overflow-auto border-b-2 border-black dark:border-gray-500">
       <Question>Is this site legal to use for challenge bombs?</Question>
       <Answer>
         <span>
@@ -50,6 +51,7 @@ const Faq = () => {
         fixed?
       </Question>
       <Answer>You can submit an issue on <a href="https://github.com/samfundev/KTyNE2" target="blank" className="underline">GitHub</a>.</Answer>
+      <Changelog />
     </div>
   );
 };
