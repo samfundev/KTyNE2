@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { useState } from "react";
 import EdgeworkModal from "./EdgeworkModal";
 import { Menu, MenuItem } from "./Menu";
 import Faq from "./Faq";
@@ -12,13 +12,11 @@ import CustomDialog, {
 } from "./CustomDialog";
 
 const Popups = ({
-  setEdgework,
   edgeworkModalIsOpen,
   setEdgeworkModalIsOpen,
   openTool,
   openManuals,
 }: {
-  setEdgework: (newVal: ReactNode) => void;
   edgeworkModalIsOpen: boolean;
   setEdgeworkModalIsOpen: (open: boolean) => void;
   openTool: (tool: ToolId | "notes") => void;
@@ -55,7 +53,6 @@ const Popups = ({
         <EdgeworkModal
           edgeworkModalIsOpen={edgeworkModalIsOpen}
           setEdgeworkModalIsOpen={setEdgeworkModalIsOpen}
-          setEdgework={setEdgework}
         />
         <MissionsModal
           open={missionsModalIsOpen}

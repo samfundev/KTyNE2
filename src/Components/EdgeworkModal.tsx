@@ -1,4 +1,5 @@
-import { ReactNode, SyntheticEvent, useRef, useState } from "react";
+import { SyntheticEvent, useEffect, useRef, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import Edgework from "./Edgework";
 import CustomDialog, {
   CustomDialogButton,
@@ -13,77 +14,187 @@ import {
 } from "../Utils/EdgeworkUtils";
 import LabelInput from "./LabelInput";
 import { setSetting, useSetting } from "../Utils/Settings";
+import { getEdgework, selectBomb, setBombs } from "../Utils/EdgeworkStore";
+
+const EMPTY_FIELDS: EdgeworkFields = {
+  batteries: null,
+  holders: null,
+  litInds: "",
+  unlitInds: "",
+  portPlates: "",
+  serial: "",
+};
+
+/** One bomb per line */
+const formatBombs = (bombs: EdgeworkFields[]) =>
+  bombs
+    .filter((bomb) => !isEmpty(bomb))
+    .map(formatEdgework)
+    .join("\n");
+
+const parseBombs = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => line.trim())
+    .map(parseEdgeworkString);
+
+/** The index of each line that has a bomb on it */
+const bombLines = (lines: string[]) =>
+  lines.flatMap((line, index) => (line.trim() ? [index] : []));
 
 const EdgeworkModal = ({
   edgeworkModalIsOpen,
   setEdgeworkModalIsOpen,
-  setEdgework,
 }: {
   edgeworkModalIsOpen: boolean;
   setEdgeworkModalIsOpen: (newVal: boolean) => void;
-  setEdgework: (newVal: ReactNode) => void;
 }) => {
-  const [batteries, setBatteries] = useState<number | null>(null);
-  const [holders, setHolders] = useState<number | null>(null);
-  const [litInds, setLitInds] = useState<string>("");
-  const [unlitInds, setUnlitInds] = useState<string>("");
-  const [portPlates, setPortPlates] = useState<string>("");
-  const [serial, setSerial] = useState("");
+  // The form's bombs (starting with the saved edgework), and the one being edited
+  const [drafts, setDrafts] = useState<EdgeworkFields[]>(() =>
+    getEdgework().bombs.length > 0 ? getEdgework().bombs : [EMPTY_FIELDS]
+  );
+  const [current, setCurrent] = useState(() => getEdgework().selected);
   const singleField = useSetting("edgeworkSingleField");
-  const [edgeworkText, setEdgeworkText] = useState("");
+  const [edgeworkText, setEdgeworkText] = useState(() =>
+    formatBombs(getEdgework().bombs)
+  );
+
+  // Opening the dialog edits the bomb shown in the header, starting again from the saved edgework
+  // if it's changed (unsubmitted changes are kept otherwise)
+  const [wasOpen, setWasOpen] = useState(edgeworkModalIsOpen);
+  const [syncedBombs, setSyncedBombs] = useState(() => getEdgework().bombs);
+  if (edgeworkModalIsOpen !== wasOpen) {
+    setWasOpen(edgeworkModalIsOpen);
+    const { bombs, selected } = getEdgework();
+    if (edgeworkModalIsOpen && bombs !== syncedBombs) {
+      setSyncedBombs(bombs);
+      setDrafts(bombs.length > 0 ? bombs : [EMPTY_FIELDS]);
+      setEdgeworkText(formatBombs(bombs));
+    }
+    if (edgeworkModalIsOpen)
+      setCurrent(Math.max(0, Math.min(selected, bombs.length - 1)));
+  }
 
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const bombListRef = useRef<HTMLDivElement>(null);
 
-  const formFields: EdgeworkFields = {
-    batteries,
-    holders,
-    litInds,
-    unlitInds,
-    portPlates,
-    serial,
-  };
-  // In single-field mode, the edgework comes from the text field
-  const fields = singleField ? parseEdgeworkString(edgeworkText) : formFields;
+  // Keep the selected bomb in view (like a new one at the bottom)
+  useEffect(() => {
+    const list = bombListRef.current;
+    const selected = list?.querySelector("[aria-pressed=true]");
+    if (!list || !selected) return;
+    const { top, bottom } = selected.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    if (bottom > listRect.bottom) list.scrollTop += bottom - listRect.bottom;
+    else if (top < listRect.top) list.scrollTop -= listRect.top - top;
+  }, [current, edgeworkModalIsOpen, drafts, edgeworkText]);
 
-  const setFormFields = (newFields: EdgeworkFields) => {
-    setBatteries(newFields.batteries);
-    setHolders(newFields.holders);
-    setLitInds(newFields.litInds);
-    setUnlitInds(newFields.unlitInds);
-    setPortPlates(newFields.portPlates);
-    setSerial(newFields.serial);
-  };
+  const fields = drafts[current] ?? EMPTY_FIELDS;
+  const setField = <K extends keyof EdgeworkFields>(
+    key: K,
+    value: EdgeworkFields[K]
+  ) =>
+    setDrafts((drafts) =>
+      drafts.map((draft, index) =>
+        index === current ? { ...draft, [key]: value } : draft
+      )
+    );
+
+  // In single-field mode, the bombs come from the text field (a line each)
+  const bombFields = singleField ? parseBombs(edgeworkText) : drafts;
 
   // Carry what's been entered over when switching modes
   const toggleSingleField = () => {
-    if (singleField) setFormFields(parseEdgeworkString(edgeworkText));
-    else setEdgeworkText(isEmpty(formFields) ? "" : formatEdgework(formFields));
+    if (singleField) {
+      const bombs = parseBombs(edgeworkText);
+      setDrafts(bombs.length > 0 ? bombs : [EMPTY_FIELDS]);
+      setCurrent(Math.min(current, Math.max(0, bombs.length - 1)));
+    } else {
+      setEdgeworkText(formatBombs(drafts));
+      // Empty bombs are dropped
+      setCurrent(
+        drafts.slice(0, current).filter((bomb) => !isEmpty(bomb)).length
+      );
+    }
     setSetting("edgeworkSingleField", !singleField);
-    setTimeout(() => firstInputRef.current?.focus());
+    setTimeout(() =>
+      (singleField ? firstInputRef : textAreaRef).current?.focus()
+    );
   };
-
-  const bomb = fieldsToBomb(fields);
-  const renderEdgework = () => <Edgework bomb={bomb} />;
 
   const handleFormSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
     setEdgeworkModalIsOpen(false);
-    setEdgework(renderEdgework());
+    // Empty bombs (like a new one that wasn't filled in) aren't kept
+    const bombs = bombFields.filter((bomb) => !isEmpty(bomb));
+    const shownBomb = bombFields
+      .slice(0, current)
+      .filter((bomb) => !isEmpty(bomb)).length;
+    setBombs(bombs);
+    if (bombs.length > 0) selectBomb(Math.min(shownBomb, bombs.length - 1));
   };
 
   const resetEdgework = () => {
-    setBatteries(null);
-    setHolders(null);
-    setLitInds("");
-    setUnlitInds("");
-    setPortPlates("");
-    setSerial("");
+    setDrafts([EMPTY_FIELDS]);
+    setCurrent(0);
     setEdgeworkText("");
-    setEdgework(null);
-    firstInputRef.current?.focus();
+    setBombs([]);
+    (singleField ? textAreaRef : firstInputRef).current?.focus();
   };
 
-  const widgetCount = countWidgets(bomb);
+  /** Puts the text field's cursor at the end of a line */
+  const focusLine = (text: string, line: number) =>
+    setTimeout(() => {
+      const textArea = textAreaRef.current;
+      if (!textArea) return;
+      const end = text
+        .split("\n")
+        .slice(0, line + 1)
+        .join("\n").length;
+      textArea.focus();
+      textArea.setSelectionRange(end, end);
+    });
+
+  const selectDraft = (index: number) => {
+    setCurrent(index);
+    if (singleField)
+      focusLine(edgeworkText, bombLines(edgeworkText.split("\n"))[index]);
+  };
+
+  // Moving around the text field selects the bomb on that line
+  const selectLineAtCursor = (textArea: HTMLTextAreaElement) => {
+    const lines = textArea.value.split("\n");
+    const line =
+      textArea.value.slice(0, textArea.selectionStart).split("\n").length - 1;
+    if (lines[line].trim()) setCurrent(bombLines(lines).indexOf(line));
+  };
+
+  const addBomb = () => {
+    if (singleField) {
+      const text = edgeworkText.trimEnd();
+      const newText = text ? text + "\n" : "";
+      setEdgeworkText(newText);
+      setCurrent(bombFields.length);
+      focusLine(newText, newText.split("\n").length - 1);
+    } else {
+      setDrafts([...drafts, EMPTY_FIELDS]);
+      setCurrent(drafts.length);
+      setTimeout(() => firstInputRef.current?.focus());
+    }
+  };
+
+  const removeBomb = () => {
+    if (singleField) {
+      const lines = edgeworkText.split("\n");
+      const line = bombLines(lines)[current];
+      setEdgeworkText(lines.filter((_, index) => index !== line).join("\n"));
+    } else {
+      const remaining = drafts.filter((_, index) => index !== current);
+      setDrafts(remaining.length > 0 ? remaining : [EMPTY_FIELDS]);
+    }
+    setCurrent(Math.max(0, Math.min(current, bombFields.length - 2)));
+  };
 
   return (
     <CustomDialog
@@ -103,94 +214,99 @@ const EdgeworkModal = ({
         </label>
         {singleField ? (
           <div className="flex flex-col items-center">
-            <LabelInput
-              ref={firstInputRef}
-              labelText="Edgework"
+            <label htmlFor="edgework-text-input" className="text-xl mt-2">
+              Edgework
+            </label>
+            <textarea
+              ref={textAreaRef}
               id="edgework-text-input"
-              placeholder="ex: 2B 1H // *FRK SND // [DVI, RJ45] [] // AB1CD2"
-              inputClassName="!w-125"
+              placeholder={
+                "ex: 2B 1H // *FRK SND // [DVI, RJ45] [] // AB1CD2\n(one line for each bomb)"
+              }
+              className="w-125 border-2 border-black dark:border-gray-400 dark:bg-(--color-dark-field) text-jet dark:text-gray-200 leading-7 pl-1 hover:border-blue-600 focus:border-blue-600 focus:outline-0 resize-none whitespace-pre overflow-x-auto"
+              rows={Math.max(2, edgeworkText.split("\n").length)}
               value={edgeworkText}
               autoFocus={true}
-              setValue={(newVal) => setEdgeworkText(newVal)}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setEdgeworkText(e.target.value)}
+              onSelect={(e) => selectLineAtCursor(e.currentTarget)}
+              onKeyDown={(e) => {
+                // Enter starts another bomb, so Ctrl+Enter submits
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                  handleFormSubmit(e);
+              }}
             />
             <p className="text-sm text-gray-500 mt-1 w-125">
               Batteries and holders (2B 1H, 2 in 1 or 2/1), indicators (lit ones
               with a *, or in capitals if there are no *; FRK:red for a colour),
-              port plates in brackets, and the serial number, in any order.
+              port plates in brackets, and the serial number, in any order. One
+              line for each bomb; Ctrl+Enter to submit.
             </p>
           </div>
         ) : (
-        <>
-        <div className="flex justify-center gap-2">
-          <LabelInput
-            ref={firstInputRef}
-            labelText="Batteries"
-            id="battery-input"
-            placeholder="0"
-            type="number"
-            inputClassName="!w-32"
-            min={0}
-            max={10}
-            value={batteries}
-            autoFocus={true}
-            setValue={(newVal) => setBatteries(parseInt(newVal))}
-          />
-          <LabelInput
-            labelText="Holders"
-            id="battery-holder-input"
-            placeholder="0"
-            type="number"
-            inputClassName="!w-32"
-            value={holders}
-            min={0}
-            max={10}
-            setValue={(newVal) => setHolders(parseInt(newVal))}
-          />
-        </div>
-        <div className="flex justify-center gap-2 w-125">
-          <LabelInput
-            labelText="Lit Indicators"
-            id="lit-inds"
-            placeholder="ex: FRK CLR"
-            value={litInds}
-            setValue={(newVal) => setLitInds(newVal)}
-          />
-          <LabelInput
-            labelText="Unlit Indicators"
-            id="unlit-inds"
-            placeholder="ex: SIG NSA:blue"
-            value={unlitInds}
-            setValue={(newVal) => setUnlitInds(newVal)}
-          />
-        </div>
-        <LabelInput
-          labelText="Ports"
-          id="ports-input"
-          placeholder="ex: (dvi ps2) (para serial) (empty) (usb hdmi)"
-          inputClassName="!w-125"
-          value={portPlates}
-          setValue={(newVal) => setPortPlates(newVal)}
-        />
-        <LabelInput
-          labelText="Serial Number"
-          id="serial-input"
-          inputClassName="!w-20"
-          value={serial}
-          setValue={(newVal) => setSerial(newVal)}
-          minlength={6}
-          maxlength={6}
-        />
-        </>
+          <>
+            <div className="flex justify-center gap-2">
+              <LabelInput
+                ref={firstInputRef}
+                labelText="Batteries"
+                id="battery-input"
+                placeholder="0"
+                type="number"
+                inputClassName="!w-32"
+                min={0}
+                max={10}
+                value={fields.batteries}
+                autoFocus={true}
+                setValue={(newVal) => setField("batteries", parseInt(newVal))}
+              />
+              <LabelInput
+                labelText="Holders"
+                id="battery-holder-input"
+                placeholder="0"
+                type="number"
+                inputClassName="!w-32"
+                value={fields.holders}
+                min={0}
+                max={10}
+                setValue={(newVal) => setField("holders", parseInt(newVal))}
+              />
+            </div>
+            <div className="flex justify-center gap-2 w-125">
+              <LabelInput
+                labelText="Lit Indicators"
+                id="lit-inds"
+                placeholder="ex: FRK CLR"
+                value={fields.litInds}
+                setValue={(newVal) => setField("litInds", newVal)}
+              />
+              <LabelInput
+                labelText="Unlit Indicators"
+                id="unlit-inds"
+                placeholder="ex: SIG NSA:blue"
+                value={fields.unlitInds}
+                setValue={(newVal) => setField("unlitInds", newVal)}
+              />
+            </div>
+            <LabelInput
+              labelText="Ports"
+              id="ports-input"
+              placeholder="ex: (dvi ps2) (para serial) (empty) (usb hdmi)"
+              inputClassName="!w-125"
+              value={fields.portPlates}
+              setValue={(newVal) => setField("portPlates", newVal)}
+            />
+            <LabelInput
+              labelText="Serial Number"
+              id="serial-input"
+              inputClassName="!w-20"
+              value={fields.serial}
+              setValue={(newVal) => setField("serial", newVal)}
+              minlength={6}
+              maxlength={6}
+            />
+          </>
         )}
-        <p
-          className={`${
-            widgetCount === 5 ? "text-green-600" : "text-red-500"
-          } mt-2`}
-        >
-          {widgetCount !== 5
-            ? `Warning: ${widgetCount < 5 ? "Less" : "More"} than 5 widgets. `
-            : "Exactly 5 widgets"}
-        </p>
         <div className="pt-2 flex gap-2">
           <CustomDialogButton onClick={() => setEdgeworkModalIsOpen(false)}>
             Close
@@ -198,8 +314,70 @@ const EdgeworkModal = ({
           <CustomDialogButton onClick={resetEdgework}>Reset</CustomDialogButton>
           <CustomDialogButton type="submit">Submit</CustomDialogButton>
         </div>
-        <div className="mt-2 p-4 pt-2 bg-jet w-115 min-h-40 max-h-80 overflow-auto overflow-x-hidden">
-          {renderEdgework()}
+        <div className="relative mt-2 w-115">
+          <div className="absolute top-2 right-5 z-10 flex gap-2 text-bg">
+            <button
+              type="button"
+              className="cursor-pointer hover:text-green-500"
+              title="Add a bomb"
+              onClick={addBomb}
+            >
+              <Plus size={18} />
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer hover:text-red-500 disabled:opacity-40 disabled:cursor-default disabled:hover:text-bg"
+              title="Delete the selected bomb"
+              disabled={current >= bombFields.length}
+              onClick={removeBomb}
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
+          <div
+            ref={bombListRef}
+            className="p-4 pt-2 bg-jet min-h-40 max-h-80 overflow-auto overflow-x-hidden flex flex-col gap-2"
+          >
+            {bombFields.map((fields, index) => {
+              const bomb = fieldsToBomb(fields);
+              const widgetCount = countWidgets(bomb);
+              const selected = index === current && bombFields.length > 1;
+
+              return (
+                <div
+                  key={index}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={index === current}
+                  title={`Edit bomb ${index + 1}`}
+                  className={`p-1 rounded cursor-pointer outline-2 ${
+                    selected
+                      ? "outline-blue-500"
+                      : "outline-transparent hover:outline-gray-500"
+                  }`}
+                  onClick={() => selectDraft(index)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      selectDraft(index);
+                    }
+                  }}
+                >
+                  <p className="text-bg text-sm mb-1">
+                    Bomb {index + 1}
+                    <span
+                      className={`ml-3 ${widgetCount === 5 ? "text-green-600" : "text-yellow-500"}`}
+                    >
+                      {widgetCount !== 5
+                        ? `Warning: ${widgetCount < 5 ? "Less" : "More"} than 5 widgets.`
+                        : "Exactly 5 widgets"}
+                    </span>
+                  </p>
+                  <Edgework bomb={bomb} />
+                </div>
+              );
+            })}
+          </div>
         </div>
       </form>
     </CustomDialog>
