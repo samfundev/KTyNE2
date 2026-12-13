@@ -126,8 +126,9 @@ const EdgeworkModal = ({
               setValue={(newVal) => setEdgeworkText(newVal)}
             />
             <p className="text-sm text-gray-500 mt-1 w-125">
-              Batteries (B) and holders (H), indicators (* for lit), port plates in
-              brackets, and the serial number, in any order.
+              Batteries and holders (2B 1H, 2 in 1 or 2/1), indicators (lit ones
+              with a *, or in capitals if there are no *), port plates in brackets,
+              and the serial number, in any order.
             </p>
           </div>
         ) : (
