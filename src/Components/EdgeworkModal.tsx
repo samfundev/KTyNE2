@@ -13,7 +13,12 @@ import {
   countWidgets,
 } from "../Utils/EdgeworkUtils";
 import LabelInput from "./LabelInput";
-import { setSetting, useSetting } from "../Utils/Settings";
+import {
+  getSetting,
+  isValidRuleSeed,
+  setSetting,
+  useSetting,
+} from "../Utils/Settings";
 import { getEdgework, selectBomb, setBombs } from "../Utils/EdgeworkStore";
 
 const EMPTY_FIELDS: EdgeworkFields = {
@@ -59,6 +64,14 @@ const EdgeworkModal = ({
     formatBombs(getEdgework().bombs)
   );
 
+  // The rule seed applies to every bomb ("" for the normal rules, seed 1)
+  const seedText = (seed: number) => (seed === 1 ? "" : String(seed));
+  const [ruleSeed, setRuleSeed] = useState(() =>
+    seedText(getSetting("ruleSeed"))
+  );
+  const parsedRuleSeed = ruleSeed.trim() === "" ? 1 : Number(ruleSeed);
+  const ruleSeedIsValid = isValidRuleSeed(parsedRuleSeed);
+
   // Opening the dialog edits the bomb shown in the header, starting again from the saved edgework
   // if it's changed (unsubmitted changes are kept otherwise)
   const [wasOpen, setWasOpen] = useState(edgeworkModalIsOpen);
@@ -71,8 +84,10 @@ const EdgeworkModal = ({
       setDrafts(bombs.length > 0 ? bombs : [EMPTY_FIELDS]);
       setEdgeworkText(formatBombs(bombs));
     }
-    if (edgeworkModalIsOpen)
+    if (edgeworkModalIsOpen) {
       setCurrent(Math.max(0, Math.min(selected, bombs.length - 1)));
+      setRuleSeed(seedText(getSetting("ruleSeed")));
+    }
   }
 
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -125,7 +140,10 @@ const EdgeworkModal = ({
 
   const handleFormSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
+    if (!ruleSeedIsValid) return;
     setEdgeworkModalIsOpen(false);
+    if (parsedRuleSeed !== getSetting("ruleSeed"))
+      setSetting("ruleSeed", parsedRuleSeed);
     // Empty bombs (like a new one that wasn't filled in) aren't kept
     const bombs = bombFields.filter((bomb) => !isEmpty(bomb));
     const shownBomb = bombFields
@@ -140,6 +158,8 @@ const EdgeworkModal = ({
     setCurrent(0);
     setEdgeworkText("");
     setBombs([]);
+    setRuleSeed("");
+    setSetting("ruleSeed", 1);
     (singleField ? textAreaRef : firstInputRef).current?.focus();
   };
 
@@ -196,6 +216,26 @@ const EdgeworkModal = ({
     setCurrent(Math.max(0, Math.min(current, bombFields.length - 2)));
   };
 
+  const ruleSeedInput = (
+    <div className="flex flex-col items-center gap-1">
+      <LabelInput
+        labelText="Rule seed"
+        id="rule-seed-input"
+        type="number"
+        placeholder="1"
+        min={1}
+        inputClassName={`!w-32 ${ruleSeedIsValid ? "" : "!border-red-500"}`}
+        value={ruleSeed}
+        setValue={setRuleSeed}
+      />
+      <p className="text-sm text-gray-500 w-40">
+        {ruleSeedIsValid
+          ? "Open manuals reload when changed."
+          : "A whole number from 1"}
+      </p>
+    </div>
+  );
+
   return (
     <CustomDialog
       open={edgeworkModalIsOpen}
@@ -243,6 +283,7 @@ const EdgeworkModal = ({
               port plates in brackets, and the serial number, in any order. One
               line for each bomb; Ctrl+Enter to submit.
             </p>
+            {ruleSeedInput}
           </div>
         ) : (
           <>
@@ -296,15 +337,18 @@ const EdgeworkModal = ({
               value={fields.portPlates}
               setValue={(newVal) => setField("portPlates", newVal)}
             />
-            <LabelInput
-              labelText="Serial Number"
-              id="serial-input"
-              inputClassName="!w-20"
-              value={fields.serial}
-              setValue={(newVal) => setField("serial", newVal)}
-              minlength={6}
-              maxlength={6}
-            />
+            <div className="flex justify-center gap-2 w-125">
+              <LabelInput
+                labelText="Serial Number"
+                id="serial-input"
+                inputClassName="!w-20"
+                value={fields.serial}
+                setValue={(newVal) => setField("serial", newVal)}
+                minlength={6}
+                maxlength={6}
+              />
+              {ruleSeedInput}
+            </div>
           </>
         )}
         <div className="pt-2 flex gap-2">

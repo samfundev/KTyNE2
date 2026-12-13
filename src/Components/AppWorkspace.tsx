@@ -47,6 +47,7 @@ import {
 } from "../Utils/WorkspaceUtils";
 import Notepad from "./Notepad";
 import { useResolvedTheme } from "../Hooks/useTheme";
+import { useSetting } from "../Utils/Settings";
 import { TOOLS } from "../Utils/Tools";
 
 // Defined outside of the component so tabsets don't re-render for them (see the Workspace docs)
@@ -368,6 +369,12 @@ const applyManualTheme = (manual: Document, theme: "light" | "dark") => {
   if (option) option.checked = dark;
 };
 
+/** Manuals read their rule seed from the URL's hash, e.g. "…/Wires.html#42" (none for seed 1). */
+const withRuleSeed = (manualUrl: string, ruleSeed: number) => {
+  const url = manualUrl.split("#")[0];
+  return ruleSeed === 1 ? url : `${url}#${ruleSeed}`;
+};
+
 /**
  * A manual's iframe, which only loads once its tab is first shown (so opening a mission's
  * manuals, or restoring a big workspace, doesn't load them all at once).
@@ -386,6 +393,7 @@ const ManualFrame = ({
   if (isVisible && !hasBeenShown) setHasBeenShown(true);
   const workspace = useParentWorkspace<KTyNETabData>();
   const theme = useResolvedTheme();
+  const ruleSeed = useSetting("ruleSeed");
   const frameRef = useRef<HTMLIFrameElement>(null);
   // Counts page loads, so the effects below reach into each newly loaded page
   const [loads, setLoads] = useState(0);
@@ -425,9 +433,9 @@ const ManualFrame = ({
     <div className="relative w-full h-full overflow-hidden">
       <iframe
         ref={frameRef}
-        // A new reloadKey (e.g. from "Reset all") reloads the manual
-        key={data.reloadKey}
-        src={data.manualUrl}
+        // A new reloadKey (e.g. from "Reset all") or rule seed reloads the manual
+        key={`${data.reloadKey}:${ruleSeed}`}
+        src={withRuleSeed(data.manualUrl, ruleSeed)}
         title={title}
         className="block w-full h-full bg-white"
         onLoad={() => setLoads((count) => count + 1)}

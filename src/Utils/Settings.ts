@@ -12,6 +12,8 @@ const SETTING_DEFAULTS = {
   cbsWarnings: false,
   /** Clicking a manual in the search list opens a new tab, rather than a preview tab the next one replaces. */
   alwaysOpenNewTab: false,
+  /** The rule seed manuals are shown with (1 is the game's normal rules). */
+  ruleSeed: 1,
   /** Only offer manuals in this language (or English, if a module has none); "" for every language. */
   manualLanguage: "",
 };
@@ -34,6 +36,10 @@ const readRepoDisplay = (): string[] => {
   return REPO_DEFAULT_DISPLAY;
 };
 
+/** Rule seeds are whole numbers from 1 (the repository's seed field doesn't go above 2³¹ − 1). */
+const isValidRuleSeed = (seed: number) =>
+  Number.isInteger(seed) && seed >= 1 && seed <= 2 ** 31 - 1;
+
 type RepoSetting<T> = { key: string; read: () => T; write: (value: T) => void };
 
 /** Settings shared with the repository (KTyNE is hosted on the same site, so they're in the same storage). */
@@ -46,6 +52,15 @@ const REPO_SETTINGS: { [K in SettingId]?: RepoSetting<Settings[K]> } = {
       value === "dark"
         ? localStorage.setItem("theme", "dark")
         : localStorage.removeItem("theme"),
+  },
+  // The repository keeps its rule seed as a number (and treats anything else as 1)
+  ruleSeed: {
+    key: "ruleseed",
+    read: () => {
+      const seed = Number(localStorage.getItem("ruleseed"));
+      return isValidRuleSeed(seed) ? seed : 1;
+    },
+    write: (value) => localStorage.setItem("ruleseed", String(value)),
   },
   // Hiding "CBS-restricted manuals" on the repository means you're avoiding them, so warn about them
   cbsWarnings: {
@@ -112,5 +127,5 @@ window.addEventListener("storage", (event) => {
 const useSetting = <K extends SettingId>(id: K): Settings[K] =>
   useSyncExternalStore(subscribe, () => getSetting(id));
 
-export { getSetting, setSetting, useSetting };
+export { getSetting, setSetting, useSetting, isValidRuleSeed };
 export type { SettingId, Settings, Theme };
