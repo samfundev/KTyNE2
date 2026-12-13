@@ -277,7 +277,7 @@ const SearchListItem = memo(
     bestMatchRef?: Ref<HTMLLIElement>;
   }) => {
     const manualList: string[] = getAlternateManualList(modName);
-    const symbol = getModSymbol(modName);
+    const symbol = useSetting("showSymbols") ? getModSymbol(modName) : undefined;
 
     return (
       <li

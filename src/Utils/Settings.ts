@@ -30,6 +30,8 @@ const SETTING_DEFAULTS = {
   alphabetEncodings: ["decimal"] as AlphabetEncoding[],
   /** The Alphabet tool numbers letters from 0 rather than 1. */
   alphabetIndexByZero: false,
+  /** Show modules' periodic table symbols in the search list (off while the repository hides them). */
+  showSymbols: false,
   /** The rule seed manuals are shown with (1 is the game's normal rules). */
   ruleSeed: 1,
   /** Only offer manuals in this language (or English, if a module has none); "" for every language. */
@@ -58,6 +60,13 @@ const readRepoDisplay = (): string[] => {
 const isValidRuleSeed = (seed: number) =>
   Number.isInteger(seed) && seed >= 1 && seed <= 2 ** 31 - 1;
 
+/** Turns one of the repository's display options on or off. */
+const setRepoDisplayOption = (option: string, on: boolean) => {
+  const display = readRepoDisplay().filter((shown) => shown !== option);
+  if (on) display.push(option);
+  localStorage.setItem("display", JSON.stringify(display));
+};
+
 type RepoSetting<T> = { key: string; read: () => T; write: (value: T) => void };
 
 /** Settings shared with the repository (KTyNE is hosted on the same site, so they're in the same storage). */
@@ -84,11 +93,13 @@ const REPO_SETTINGS: { [K in SettingId]?: RepoSetting<Settings[K]> } = {
   cbsWarnings: {
     key: "display",
     read: () => !readRepoDisplay().includes("restricted-manuals"),
-    write: (value) => {
-      const display = readRepoDisplay().filter((option) => option !== "restricted-manuals");
-      if (!value) display.push("restricted-manuals");
-      localStorage.setItem("display", JSON.stringify(display));
-    },
+    write: (value) => setRepoDisplayOption("restricted-manuals", !value),
+  },
+  // The repository's display option for periodic table symbols
+  showSymbols: {
+    key: "display",
+    read: () => readRepoDisplay().includes("symbol"),
+    write: (value) => setRepoDisplayOption("symbol", value),
   },
 };
 

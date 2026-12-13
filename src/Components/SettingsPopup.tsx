@@ -50,6 +50,10 @@ const SettingsPopup = () => {
         id="alwaysOpenNewTab"
       />
       <SettingsToggle
+        toggleText="Show periodic table symbols in the search list"
+        id="showSymbols"
+      />
+      <SettingsToggle
         toggleText="Confirm popup before page close"
         id="pageCloseConfirmation"
       />
