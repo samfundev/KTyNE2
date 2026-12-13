@@ -94,6 +94,8 @@
 .ws {
   --ws-accent: rgb(237, 60, 6);
   background: black;
+  /* Keep the workspace's z-indexes (e.g. a maximized or floating tabset's) below dialogs and menus */
+  isolation: isolate;
 }
 
 .ws-separator {
