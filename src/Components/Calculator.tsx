@@ -1,52 +1,48 @@
-import { useState } from "react";
-import { evaluate } from "mathjs";
+import { useEffect, useRef, useState } from "react";
 
+/**
+ * How much of the page to hide at the top (its header, with the page's margin) and bottom (its
+ * footer), which wrap onto more lines in narrow tabs (measured in Chromium).
+ */
+const getHiddenHeights = (width: number) => ({
+  top: width < 475 ? 98 : 58,
+  bottom: width < 290 ? 90 : 50,
+});
+
+/**
+ * The original Text-Field Calculator, embedded from its site (so it works exactly the same, with a
+ * result for each line).
+ *
+ * Like v2, the page can't be styled from here (it's on another origin), so the iframe is made
+ * taller than its container and shifted up, clipping off its header and footer.
+ */
 const Calculator = () => {
-  const [calcInput, setCalcInput] = useState<string>("");
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(600);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width)
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const hidden = getHiddenHeights(width);
+
   return (
-    <div className={`w-full h-full flex flex-col`}>
-      <div>Text-Field Calculator</div>
-      <textarea
-        name="calc-input"
-        id="calc-input"
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        value={calcInput}
-        onChange={(e) => setCalcInput(e.target.value)}
-        className="cancel-drag resize-none bg-bg mb-2 p-1 text-jet grow"
-      ></textarea>
-      <div className="w-fit pr-10 cancel-drag cursor-text">
-        Output: {<span>{evalInput(calcInput)}</span>}
-      </div>
+    <div ref={ref} className="relative h-full w-full overflow-hidden bg-white">
+      <iframe
+        src="https://samfundev.github.io/TextFieldCalculator/Calculator.html"
+        title="Text-Field Calculator"
+        className="absolute left-0 w-full border-0"
+        style={{
+          top: -hidden.top,
+          height: `calc(100% + ${hidden.top + hidden.bottom}px)`,
+        }}
+      />
     </div>
   );
-};
-
-const evalInput = (input: string): string => {
-  const cleanInput = escapeHtml(input);
-  try {
-    let result = evaluate(cleanInput);
-    if (Number.isNaN(result) || result === undefined) result = 0;
-    return String(Math.round(result * 1e8) / 1e8); // round to 8
-  } catch (e) {
-    if (e instanceof Error) {
-      return "???";
-    } else {
-      return "Unknown Error";
-    }
-  }
-};
-
-// Credit : https://stackoverflow.com/a/6234804/8213163
-const escapeHtml = (unsafe: string) => {
-  return unsafe
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
 };
 
 export default Calculator;

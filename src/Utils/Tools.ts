@@ -60,6 +60,7 @@ const TOOLS: Record<ToolId, ToolInfo> = {
     width: 380,
     height: 260,
     Component: Calculator,
+    fullBleed: true,
   },
   calculatorV2: {
     title: "Text-Field Calc. v2",
