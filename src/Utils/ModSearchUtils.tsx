@@ -17,6 +17,8 @@ type RawModule = {
   Sheets?: string[];
   /** The module's symbol on the repository's periodic table (e.g. "Btrs") */
   Symbol?: string;
+  /** What the repository sorts the module by, if it's not the default (see getDefaultSortKey) */
+  SortKey?: string;
 };
 
 type ModListCache = {
@@ -29,7 +31,13 @@ type ModListCache = {
   symbols?: Record<string, string>;
   /** Module name -> its manuals' file name, where that's different (missing from lists cached by older versions) */
   fileNames?: Record<string, string>;
+  /** Module name -> its sort key, where it's not the default (missing from lists cached by older versions) */
+  sortKeys?: Record<string, string>;
 };
+
+/** The repository's sort key for a module without one, e.g. "BUTTON" for "The Button" (matches its main page). */
+const getDefaultSortKey = (modName: string) =>
+  modName.replace(/^The |[^-a-zA-Z0-9 ]/gi, "").toUpperCase();
 
 /** Builds the manual list from the repository's raw JSON (the same URLs the repository links to). */
 const parseRawModList = (raw: { KtaneModules: RawModule[] }): ModListCache => {
@@ -37,6 +45,7 @@ const parseRawModList = (raw: { KtaneModules: RawModule[] }): ModListCache => {
   const moduleIds: Record<string, string> = {};
   const symbols: Record<string, string> = {};
   const fileNames: Record<string, string> = {};
+  const sortKeys: Record<string, string> = {};
   for (const module of raw.KtaneModules) {
     const fileName = module.FileName || module.Name;
     // Each sheet is "<suffix>|<file type>|..." e.g. " translated (Français — Piles)|html|1"
@@ -52,8 +61,10 @@ const parseRawModList = (raw: { KtaneModules: RawModule[] }): ModListCache => {
     moduleIds[module.ModuleID] = module.Name;
     if (module.Symbol) symbols[module.Name] = module.Symbol;
     if (fileName !== module.Name) fileNames[module.Name] = fileName;
+    if (module.SortKey && module.SortKey !== getDefaultSortKey(module.Name))
+      sortKeys[module.Name] = module.SortKey;
   }
-  return { fetchedAt: Date.now(), manuals, moduleIds, symbols, fileNames };
+  return { fetchedAt: Date.now(), manuals, moduleIds, symbols, fileNames, sortKeys };
 };
 
 const loadCachedModList = (): ModListCache | null => {
@@ -76,7 +87,21 @@ let moduleIdToName: Map<string, string> | null = cachedModList
   : null;
 let modSymbols = new Map(Object.entries(cachedModList?.symbols ?? {}));
 let modFileNames = new Map(Object.entries(cachedModList?.fileNames ?? {}));
-let sortedModNames = Array.from(fullModList.keys()).sort();
+let modSortKeys = new Map(Object.entries(cachedModList?.sortKeys ?? {}));
+
+const getSortKey = (modName: string) =>
+  (modSortKeys.get(modName) ?? getDefaultSortKey(modName)).toLowerCase();
+
+/** Sorts module names like the repository does (by sort key, so "The Button" is under B). */
+const sortModNames = (modNames: string[]) =>
+  modNames
+    .map((modName) => ({ modName, key: getSortKey(modName) }))
+    .sort((a, b) =>
+      a.key < b.key ? -1 : a.key > b.key ? 1 : a.modName < b.modName ? -1 : a.modName > b.modName ? 1 : 0
+    )
+    .map(({ modName }) => modName);
+
+let sortedModNames = sortModNames(Array.from(fullModList.keys()));
 const modListListeners = new Set<() => void>();
 
 let modListRequest: Promise<void> | null = null;
@@ -93,7 +118,8 @@ const refreshModList = () => {
       moduleIdToName = new Map(Object.entries(modList.moduleIds));
       modSymbols = new Map(Object.entries(modList.symbols ?? {}));
       modFileNames = new Map(Object.entries(modList.fileNames ?? {}));
-      sortedModNames = Array.from(fullModList.keys()).sort();
+      modSortKeys = new Map(Object.entries(modList.sortKeys ?? {}));
+      sortedModNames = sortModNames(Array.from(fullModList.keys()));
       modListListeners.forEach((listener) => listener());
       try {
         localStorage.setItem(MOD_LIST_CACHE_KEY, JSON.stringify(modList));
@@ -314,7 +340,7 @@ const getFilteredMods = (
           .includes(queryTerm.toLowerCase()) ||
         matchesSymbol(mod, queryTerm.toLowerCase().trim())
     );
-  return sorted ? finalList.sort() : finalList;
+  return sorted ? sortModNames(finalList) : finalList;
 };
 
 export {
