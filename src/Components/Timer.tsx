@@ -1,6 +1,6 @@
 import { Minus, Plus, SquarePlus, SquareX } from "lucide-react";
 import { useEffect, useState } from "react";
-import audioSound from "./../alarm.mp3";
+import audioSound from "./../alarm2.mp3";
 
 type TimerInfo = {
   id: string;
@@ -8,22 +8,20 @@ type TimerInfo = {
   remaining: number;
   /** When `remaining` was measured (performance.now()) */
   since: number;
-  /** It's run out (and is about to be removed) */
+  /** It's run out (and keeps counting into negative numbers) */
   finished: boolean;
 };
 
 const timerAudio = new Audio(audioSound);
 
 const MAX_STRIKES = 4;
-/** How long a finished timer stays on screen */
-const FINISHED_DISPLAY_TIME = 5000;
 
 /** How fast the bomb's timer runs, like the game: 1.25× with 1 strike, 1.5× with 2, 1.75× with 3, 2× with more. */
 const getTimerRate = (strikes: number) =>
   1 + Math.min(strikes, MAX_STRIKES) * 0.25;
 
 const getTimeLeft = (timer: TimerInfo, rate: number, now: number) =>
-  Math.max(0, timer.remaining - ((now - timer.since) / 1000) * rate);
+  timer.remaining - ((now - timer.since) / 1000) * rate;
 
 const TimerPopup = () => {
   const [timerInput, setTimerInput] = useState<string>("");
@@ -33,7 +31,7 @@ const TimerPopup = () => {
   const [now, setNow] = useState(() => performance.now());
   const rate = getTimerRate(strikeCount);
 
-  const running = timers.some((timer) => !timer.finished);
+  const running = timers.length > 0;
   useEffect(() => {
     if (!running) return;
     const interval = setInterval(() => setNow(performance.now()), 50);
@@ -50,16 +48,9 @@ const TimerPopup = () => {
     setTimers((timers) =>
       timers.map((timer) =>
         finishedIds.includes(timer.id)
-          ? { ...timer, remaining: 0, finished: true }
+          ? { ...timer, finished: true }
           : timer
       )
-    );
-    setTimeout(
-      () =>
-        setTimers((timers) =>
-          timers.filter((timer) => !finishedIds.includes(timer.id))
-        ),
-      FINISHED_DISPLAY_TIME
     );
   }, [timers, rate, now]);
 
@@ -173,11 +164,12 @@ const TimerPopup = () => {
               </p>
               <SquareX
                 className="hover:text-red-500 cancel-drag cursor-pointer"
-                onClick={() =>
+                onClick={() => {
                   setTimers((timers) =>
                     timers.filter(({ id }) => id !== timer.id)
-                  )
-                }
+                  );
+                  timerAudio.pause();
+                }}
               />
             </div>
           );
@@ -213,13 +205,10 @@ const parseTimerInput = (input: string): number | undefined => {
   return seconds > 0 ? seconds : undefined;
 };
 
-/** Like the bomb: h:mm:ss, m:ss, or ss.cc in the last minute. */
+/** Like the bomb: h:mm:ss, m:ss, or ss.c in the last minute. */
 const formatTimeLeft = (timeLeft: number) => {
   if (timeLeft < 60) {
-    const centiseconds = Math.floor(timeLeft * 100);
-    return `${String(Math.floor(centiseconds / 100)).padStart(2, "0")}.${String(
-      centiseconds % 100
-    ).padStart(2, "0")}`;
+    return timeLeft.toFixed(1);
   }
   const seconds = Math.floor(timeLeft);
   const pad = (value: number) => String(value).padStart(2, "0");
