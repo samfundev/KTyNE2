@@ -78,14 +78,14 @@ const ENCODINGS: Record<
   maritimeFlags: {
     name: "Maritime flags",
     render: (letter) => (
-      <img src={`/images/MaritimeFlags/${letter}.svg`} alt="" className="w-8 h-8" />
+      <img src={`images/MaritimeFlags/${letter}.svg`} alt="" className="w-8 h-8" />
     ),
   },
   semaphore: {
     name: "Semaphore",
     render: (letter) => (
       // The pictures are black, so they're on white
-      <img src={`/images/Semaphore/${letter}.svg`} alt="" className="w-12 h-10 bg-white rounded-sm p-0.5" />
+      <img src={`images/Semaphore/${letter}.svg`} alt="" className="w-12 h-10 bg-white rounded-sm p-0.5" />
     ),
   },
   pigpen: { name: "Pigpen", render: (_, index) => <Pigpen index={index} /> },

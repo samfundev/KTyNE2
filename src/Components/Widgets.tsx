@@ -20,7 +20,7 @@ export const IndWidget = ({ ind }: { ind: Ind }) => {
         <div
           className="h-[40px] w-full bg-contain bg-no-repeat pl-[40px] pr-[7px] text-center text-[26px] leading-[40px] text-white font-[anonymouspro]"
           style={{
-            backgroundImage: `url(/images/MultipleWidgets/Indicators/${ind.color}.png)`,
+            backgroundImage: `url(images/MultipleWidgets/Indicators/${ind.color}.png)`,
           }}
         >
           {ind.label}
@@ -80,7 +80,7 @@ export const PortPlateWidget = ({ ports }: { ports: Port[] }) => {
       {ports.map((port, index) => (
         <img
           key={index}
-          src={`/images/MultipleWidgets/Ports/${MULTIPLE_WIDGETS_PORT_IMAGES[port]}.png`}
+          src={`images/MultipleWidgets/Ports/${MULTIPLE_WIDGETS_PORT_IMAGES[port]}.png`}
           alt={port}
           className="max-h-[36px] max-w-[64px] object-contain"
         />
