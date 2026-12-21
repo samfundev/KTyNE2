@@ -17,12 +17,19 @@ const Header = ({
   const { bombs, selected } = useEdgework();
   const ruleSeed = useSetting("ruleSeed");
   const [edgeworkModalIsOpen, setEdgeworkModalIsOpen] = useState(false);
+  // The rule seed button opens the Edgework dialog at its rule seed field
+  const [focusRuleSeed, setFocusRuleSeed] = useState(false);
+  const setEdgeworkOpen = (open: boolean) => {
+    setEdgeworkModalIsOpen(open);
+    if (!open) setFocusRuleSeed(false);
+  };
   return (
     // Padded on the right so the edgework doesn't go under the settings icon
     <header className={"bg-jet flex items-center p-2 pr-9 gap-2 flex-wrap"}>
       <Popups
         edgeworkModalIsOpen={edgeworkModalIsOpen}
-        setEdgeworkModalIsOpen={setEdgeworkModalIsOpen}
+        setEdgeworkModalIsOpen={setEdgeworkOpen}
+        focusRuleSeed={focusRuleSeed}
         openTool={openTool}
         openManuals={openManuals}
       />
@@ -32,7 +39,10 @@ const Header = ({
             type="button"
             className="text-white border-2 border-amber-400 rounded-md px-2 py-1 cursor-pointer hover:text-gray-400"
             title="Manuals use this rule seed (change it in Edgework)"
-            onClick={() => setEdgeworkModalIsOpen(true)}
+            onClick={() => {
+              setFocusRuleSeed(true);
+              setEdgeworkModalIsOpen(true);
+            }}
           >
             Rule seed {ruleSeed}
           </button>

@@ -15,11 +15,13 @@ import CustomDialog, {
 const Popups = ({
   edgeworkModalIsOpen,
   setEdgeworkModalIsOpen,
+  focusRuleSeed,
   openTool,
   openManuals,
 }: {
   edgeworkModalIsOpen: boolean;
   setEdgeworkModalIsOpen: (open: boolean) => void;
+  focusRuleSeed?: boolean;
   openTool: (tool: ToolId | "notes") => void;
   openManuals: (manuals: MissionManuals["manuals"], closeOthers: boolean) => void;
 }) => {
@@ -58,6 +60,7 @@ const Popups = ({
         <EdgeworkModal
           edgeworkModalIsOpen={edgeworkModalIsOpen}
           setEdgeworkModalIsOpen={setEdgeworkModalIsOpen}
+          focusRuleSeed={focusRuleSeed}
         />
         <MissionsModal
           open={missionsModalIsOpen}

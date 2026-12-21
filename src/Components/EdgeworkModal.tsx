@@ -50,9 +50,12 @@ const bombLines = (lines: string[]) =>
 const EdgeworkModal = ({
   edgeworkModalIsOpen,
   setEdgeworkModalIsOpen,
+  focusRuleSeed = false,
 }: {
   edgeworkModalIsOpen: boolean;
   setEdgeworkModalIsOpen: (newVal: boolean) => void;
+  /** Start in the rule seed field rather than the first edgework field. */
+  focusRuleSeed?: boolean;
 }) => {
   // The form's bombs (starting with the saved edgework), and the one being edited
   const [drafts, setDrafts] = useState<EdgeworkFields[]>(() =>
@@ -93,6 +96,14 @@ const EdgeworkModal = ({
   const firstInputRef = useRef<HTMLInputElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const bombListRef = useRef<HTMLDivElement>(null);
+  const ruleSeedRef = useRef<HTMLInputElement>(null);
+
+  // After the first field's autofocus
+  useEffect(() => {
+    if (!edgeworkModalIsOpen || !focusRuleSeed) return;
+    ruleSeedRef.current?.focus();
+    ruleSeedRef.current?.select();
+  }, [edgeworkModalIsOpen, focusRuleSeed]);
 
   // Keep the selected bomb in view (like a new one at the bottom)
   useEffect(() => {
@@ -227,6 +238,7 @@ const EdgeworkModal = ({
             </span>
           </>
         }
+        ref={ruleSeedRef}
         id="rule-seed-input"
         type="number"
         placeholder="1"
