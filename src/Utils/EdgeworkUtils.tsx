@@ -60,8 +60,8 @@ export type IndicatorColor = (typeof INDICATOR_COLORS)[number];
 
 export type Ind = { label: string; lit: boolean; color?: IndicatorColor };
 
-/** An indicator: 3 letters, maybe with a colour ("FRK:red"), and a * before or after if it's lit. */
-const INDICATOR_PATTERN = /^\*?([a-z]{3})(?::([a-z]+))?\*?$/i;
+/** An indicator: 3 letters, maybe with a colour ("FRK:red"), a * before or after if it's lit or a _ before if it's unlit. */
+const INDICATOR_PATTERN = /^[*_]?([a-z]{3})(?::([a-z]+))?\*?$/i;
 
 const parseIndicator = (token: string, lit: boolean): Ind | undefined => {
   const match = token.match(INDICATOR_PATTERN);
@@ -154,9 +154,9 @@ export const parseEdgeworkString = (text: string): EdgeworkFields => {
   const tokens = rest.split(/[\s/,;]+/).filter(Boolean);
   const indicators = tokens.filter((token) => INDICATOR_PATTERN.test(token));
   // With any * in the edgework, only those indicators are lit; otherwise it's the ones in capitals
-  const usesStars = indicators.some((token) => token.includes("*"));
+  const usesSymbols = indicators.some((token) => token.includes("*") || token.includes("_"));
   const isLit = (token: string) =>
-    usesStars
+    usesSymbols
       ? token.includes("*")
       : token.split(":")[0] === token.split(":")[0].toUpperCase();
 
@@ -167,7 +167,7 @@ export const parseEdgeworkString = (text: string): EdgeworkFields => {
     const indicator = parseIndicator(token, isLit(token));
     if (indicator)
       (indicator.lit ? litInds : unlitInds).push(formatIndicator(indicator, false));
-    else if (/^[a-z0-9]{6}$/i.test(token) && !serial) serial = token;
+    else if (/^#?[a-z0-9]{6}$/i.test(token) && !serial) serial = token;
   }
 
   return {
