@@ -27,6 +27,10 @@ type MissionManuals = {
   skipped: string[];
 };
 
+function sortKey(name: string) {
+  return name.replace(/^the /i, '').toLowerCase();
+}
+
 let missionsRequest: Promise<Mission[]> | null = null;
 /** Fetches the mission list (once per page load, unless it fails). */
 const fetchMissions = () => {
@@ -36,7 +40,7 @@ const fetchMissions = () => {
       return response.json() as Promise<Mission[]>;
     })
     .then((missions) =>
-      missions.sort((a, b) => a.name.localeCompare(b.name))
+      missions.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)))
     )
     .catch((error) => {
       missionsRequest = null;
