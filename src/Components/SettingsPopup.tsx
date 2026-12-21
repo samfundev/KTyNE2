@@ -54,6 +54,10 @@ const SettingsPopup = () => {
         id="showSymbols"
       />
       <SettingsToggle
+        toggleText="Show the Timer tool's timers in the menu bar"
+        id="timerInMenuBar"
+      />
+      <SettingsToggle
         toggleText="Confirm popup before page close"
         id="pageCloseConfirmation"
       />

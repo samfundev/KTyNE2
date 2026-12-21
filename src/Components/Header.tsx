@@ -6,6 +6,12 @@ import { useSetting } from "../Utils/Settings";
 import Popups from "./Popups";
 import { ToolId } from "../Utils/Types";
 import { MissionManuals } from "../Utils/MissionUtils";
+import {
+  formatTimeLeft,
+  getTimeLeft,
+  getTimerRate,
+  useTimers,
+} from "../Utils/TimerStore";
 
 const Header = ({
   openTool,
@@ -34,6 +40,7 @@ const Header = ({
         openManuals={openManuals}
       />
       <div className="ml-auto flex items-center gap-2 flex-wrap justify-end">
+        <MenuBarTimers onClick={() => openTool("timer")} />
         {ruleSeed !== 1 && (
           <button
             type="button"
@@ -73,6 +80,32 @@ const Header = ({
         )}
       </div>
     </header>
+  );
+};
+
+/** The Timer tool's timers, if they're shown in the menu bar. */
+const MenuBarTimers = ({ onClick }: { onClick: () => void }) => {
+  const shown = useSetting("timerInMenuBar");
+  const { timers, strikes, now } = useTimers();
+  if (!shown || timers.length === 0) return null;
+  const rate = getTimerRate(strikes);
+  return (
+    <button
+      type="button"
+      className="flex gap-3 text-white border-2 border-white rounded-md px-2 py-1 cursor-pointer hover:border-gray-400 tabular-nums"
+      title="Open the Timer tool"
+      onClick={onClick}
+    >
+      {timers.map((timer) => {
+        const timeLeft = getTimeLeft(timer, rate, now);
+        return (
+          <span key={timer.id} className={timeLeft < 60 ? "text-red-400" : ""}>
+            {formatTimeLeft(timeLeft)}
+          </span>
+        );
+      })}
+      {strikes > 0 && <span className="text-gray-400">{rate}×</span>}
+    </button>
   );
 };
 

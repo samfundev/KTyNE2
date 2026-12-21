@@ -36,6 +36,8 @@ const SETTING_DEFAULTS = {
   ruleSeed: 1,
   /** Only offer manuals in this language (or English, if a module has none); "" for every language. */
   manualLanguage: "",
+  /** The Timer tool's timers are also shown in the menu bar. */
+  timerInMenuBar: false,
 };
 
 type Settings = typeof SETTING_DEFAULTS;

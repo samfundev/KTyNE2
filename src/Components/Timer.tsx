@@ -1,77 +1,23 @@
 import { Minus, Plus, SquarePlus, SquareX } from "lucide-react";
-import { useEffect, useState } from "react";
-import audioSound from "./../alarm2.mp3";
-
-type TimerInfo = {
-  id: string;
-  /** Bomb time left (in seconds) at `since` */
-  remaining: number;
-  /** When `remaining` was measured (performance.now()) */
-  since: number;
-  /** It's run out (and keeps counting into negative numbers) */
-  finished: boolean;
-};
-
-const timerAudio = new Audio(audioSound);
-
-const MAX_STRIKES = 4;
-
-/** How fast the bomb's timer runs, like the game: 1.25× with 1 strike, 1.5× with 2, 1.75× with 3, 2× with more. */
-const getTimerRate = (strikes: number) =>
-  1 + Math.min(strikes, MAX_STRIKES) * 0.25;
-
-const getTimeLeft = (timer: TimerInfo, rate: number, now: number) =>
-  timer.remaining - ((now - timer.since) / 1000) * rate;
+import { useState } from "react";
+import { setSetting, useSetting } from "../Utils/Settings";
+import {
+  addTimer,
+  changeStrikes,
+  formatTimeLeft,
+  getTimeLeft,
+  getTimerRate,
+  MAX_STRIKES,
+  removeTimer,
+  useTimers,
+} from "../Utils/TimerStore";
 
 const TimerPopup = () => {
   const [timerInput, setTimerInput] = useState<string>("");
   const [inputError, setInputError] = useState(false);
-  const [timers, setTimers] = useState<TimerInfo[]>([]);
-  const [strikeCount, setStrikeCount] = useState<number>(0);
-  const [now, setNow] = useState(() => performance.now());
+  const { timers, strikes: strikeCount, now } = useTimers();
+  const timerInMenuBar = useSetting("timerInMenuBar");
   const rate = getTimerRate(strikeCount);
-
-  const running = timers.length > 0;
-  useEffect(() => {
-    if (!running) return;
-    const interval = setInterval(() => setNow(performance.now()), 50);
-    return () => clearInterval(interval);
-  }, [running]);
-
-  // Finish the timers that have run out
-  useEffect(() => {
-    const finishedIds = timers
-      .filter((timer) => !timer.finished && getTimeLeft(timer, rate, now) <= 0)
-      .map((timer) => timer.id);
-    if (finishedIds.length === 0) return;
-    timerAudio.play();
-    setTimers((timers) =>
-      timers.map((timer) =>
-        finishedIds.includes(timer.id)
-          ? { ...timer, finished: true }
-          : timer
-      )
-    );
-  }, [timers, rate, now]);
-
-  const changeStrikes = (change: number) => {
-    const newStrikeCount = Math.max(
-      0,
-      Math.min(MAX_STRIKES, strikeCount + change)
-    );
-    if (newStrikeCount === strikeCount) return;
-    // Measure the time left at the old speed, so the new speed only applies from now
-    const changedAt = performance.now();
-    setTimers((timers) =>
-      timers.map((timer) => ({
-        ...timer,
-        remaining: getTimeLeft(timer, rate, changedAt),
-        since: changedAt,
-      }))
-    );
-    setNow(changedAt);
-    setStrikeCount(newStrikeCount);
-  };
 
   const createNewTimer = () => {
     const length = parseTimerInput(timerInput || "5:00");
@@ -79,17 +25,7 @@ const TimerPopup = () => {
       setInputError(true);
       return;
     }
-    const createdAt = performance.now();
-    setTimers((timers) => [
-      ...timers,
-      {
-        id: crypto.randomUUID(),
-        remaining: length,
-        since: createdAt,
-        finished: false,
-      },
-    ]);
-    setNow(createdAt);
+    addTimer(length);
     setTimerInput("");
   };
 
@@ -98,7 +34,7 @@ const TimerPopup = () => {
       <div className={`flex gap-3 w-full border-b-2 border-bg`}>
         <div>
           <p>Strikes</p>
-          <p className="flex gap-3">
+          <p className="flex gap-3 leading-none">
             <Minus
               size="16"
               className="hover:text-red-500 cursor-pointer"
@@ -112,7 +48,7 @@ const TimerPopup = () => {
             />
           </p>
           {strikeCount > 0 && (
-            <p className="text-xs text-gray-400 text-center">{rate}× speed</p>
+            <p className="text-xs text-gray-500 text-center">{rate}× speed</p>
           )}
         </div>
         <div>
@@ -150,6 +86,14 @@ const TimerPopup = () => {
           </div>
         </div>
       </div>
+      <label className="flex items-center gap-2 mt-2 text-sm cursor-pointer cancel-drag">
+        <input
+          type="checkbox"
+          checked={timerInMenuBar}
+          onChange={(e) => setSetting("timerInMenuBar", e.target.checked)}
+        />
+        Show in menu bar
+      </label>
       <div className="mt-2">
         {timers.map((timer) => {
           const timeLeft = getTimeLeft(timer, rate, now);
@@ -157,19 +101,14 @@ const TimerPopup = () => {
             <div key={timer.id} className="flex gap-2">
               <p
                 className={`cancel-drag w-20 pl-1 tabular-nums ${
-                  timeLeft < 60 ? "text-red-500" : "text-bg"
+                  timeLeft < 60 ? "text-red-500" : ""
                 }`}
               >
                 {formatTimeLeft(timeLeft)}
               </p>
               <SquareX
                 className="hover:text-red-500 cancel-drag cursor-pointer"
-                onClick={() => {
-                  setTimers((timers) =>
-                    timers.filter(({ id }) => id !== timer.id)
-                  );
-                  timerAudio.pause();
-                }}
+                onClick={() => removeTimer(timer.id)}
               />
             </div>
           );
@@ -203,18 +142,6 @@ const parseTimerInput = (input: string): number | undefined => {
   if (last !== undefined)
     seconds += secondsUnit || minutes !== undefined ? +last : +last * 60;
   return seconds > 0 ? seconds : undefined;
-};
-
-/** Like the bomb: h:mm:ss, m:ss, or ss.c in the last minute. */
-const formatTimeLeft = (timeLeft: number) => {
-  if (timeLeft < 60) {
-    return timeLeft.toFixed(1);
-  }
-  const seconds = Math.floor(timeLeft);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  if (seconds >= 3600)
-    return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
 };
 
 export default TimerPopup;
