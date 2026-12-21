@@ -3,6 +3,7 @@ import EdgeworkModal from "./EdgeworkModal";
 import { Menu, MenuItem } from "./Menu";
 import Faq from "./Faq";
 import MissionsModal from "./MissionsModal";
+import Changelog from "./Changelog";
 import { MissionManuals } from "../Utils/MissionUtils";
 import { NOTES_TOOL, TOOLS } from "../Utils/Tools";
 import { ToolId } from "../Utils/Types";
@@ -23,6 +24,7 @@ const Popups = ({
   openManuals: (manuals: MissionManuals["manuals"], closeOthers: boolean) => void;
 }) => {
   const [faqModalIsOpen, setfaqModalIsOpen] = useState<boolean>(false);
+  const [changelogModalIsOpen, setchangelogModalIsOpen] = useState<boolean>(false);
   const [missionsModalIsOpen, setMissionsModalIsOpen] = useState(false);
 
   return (
@@ -49,7 +51,10 @@ const Popups = ({
             />
           ))}
         </Menu>
-        <HeaderButton onClick={() => setfaqModalIsOpen(true)}>FAQ</HeaderButton>
+        <Menu text="Info">
+          <MenuItem onClick={() => setfaqModalIsOpen(true)} buttonText="FAQ" />
+          <MenuItem onClick={() => setchangelogModalIsOpen(true)} buttonText="Changelog" />
+        </Menu>
         <EdgeworkModal
           edgeworkModalIsOpen={edgeworkModalIsOpen}
           setEdgeworkModalIsOpen={setEdgeworkModalIsOpen}
@@ -68,6 +73,21 @@ const Popups = ({
           <div className="text-center">
             <CustomDialogButton
               onClick={() => setfaqModalIsOpen(false)}
+              className="max-w-fit"
+            >
+              Close
+            </CustomDialogButton>
+          </div>
+        </CustomDialog>
+        <CustomDialog
+          open={changelogModalIsOpen}
+          onClose={() => setchangelogModalIsOpen(false)}
+        >
+          <CustomDialogTitle>Changelog</CustomDialogTitle>
+          <Changelog />
+          <div className="text-center">
+            <CustomDialogButton
+              onClick={() => setchangelogModalIsOpen(false)}
               className="max-w-fit"
             >
               Close

@@ -1,5 +1,4 @@
 import { ReactNode } from "react";
-import Changelog from "./Changelog";
 
 const Faq = () => {
   return (
@@ -17,10 +16,10 @@ const Faq = () => {
           </a>{" "}
           in mind.
         </span>
-        <p>
+        <span className="block">
           It has also been checked by repo maintainers and confirmed to be
           legal.
-        </p>
+        </span>
       </Answer>
       <Question>
         Why the name K<span className="underline">Ty</span>NE?
@@ -48,10 +47,9 @@ const Faq = () => {
       </Answer>
       <Question>
         Something isn't working correctly! How can I let you know it needs
-        fixed?
+        fixing?
       </Question>
       <Answer>You can submit an issue on <a href="https://github.com/samfundev/KTyNE2" target="blank" className="underline">GitHub</a>.</Answer>
-      <Changelog />
     </div>
   );
 };
