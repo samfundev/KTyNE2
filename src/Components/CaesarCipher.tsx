@@ -12,7 +12,6 @@ const CaesarCipher = () => {
         labelText="Input"
         inputClassName="!w-30"
         id="cipher-input"
-        darkMode
         value={input}
         setValue={(newVal) => setInput(newVal)}
       />
@@ -21,7 +20,6 @@ const CaesarCipher = () => {
         type="number"
         inputClassName="!w-16"
         id="offset-input"
-        darkMode
         value={offset}
         setValue={(newVal) => setOffset(+newVal)}
       />
@@ -33,7 +31,6 @@ const CaesarCipher = () => {
         labelText="Output"
         id="cipher-output"
         disabled
-        darkMode
         inputClassName="!cursor-text !leading-8 !pl-1 !w-30"
         value={applyCipher(input, offset)}
         setValue={() => {}}

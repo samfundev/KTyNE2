@@ -335,3 +335,7 @@
 [data-theme="dark"] .notepad .monaco-editor .margin-view-overlays {
   background-image: linear-gradient(to top, #2f4f66 1.5px, transparent 1.5px);
 }
+
+.btn {
+  @apply border-2 border-black dark:border-gray-400 w-full cursor-pointer p-1 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700;
+}

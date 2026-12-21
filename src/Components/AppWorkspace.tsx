@@ -461,7 +461,7 @@ const renderTabContent = (tab: TabNode<KTyNETabData>) => {
     if (fullBleed) return <Component />;
     // Tools are styled for a dark background (like the popups they used to be)
     return (
-      <div className="h-full w-full overflow-auto bg-jet text-bg p-2">
+      <div className="h-full w-full overflow-auto dark:bg-jet dark:text-bg p-2">
         <Component />
       </div>
     );

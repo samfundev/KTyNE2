@@ -30,7 +30,6 @@ const BaseConverter = () => {
           labelText="Input"
           inputClassName="!w-30"
           id="from-input"
-          darkMode
           value={input}
           setValue={(newVal) => setInput(newVal)}
         />
@@ -39,7 +38,6 @@ const BaseConverter = () => {
           type="tel"
           id="from-base-input"
           inputClassName={`${isValidBase(fromBase) ? "" : "!text-red-500"} !w-12`}
-          darkMode
           value={fromBase}
           setValue={(newVal) => {
             if (!isNaN(+newVal)) setFromBase(+newVal);
@@ -64,7 +62,6 @@ const BaseConverter = () => {
           type="tel"
           id="to-base-input"
           inputClassName={`${isValidBase(toBase) ? "" : "!text-red-500"} !w-12`}
-          darkMode
           value={toBase}
           setValue={(newVal) => {
             if (!isNaN(+newVal)) setToBase(+newVal);
@@ -74,7 +71,6 @@ const BaseConverter = () => {
           labelText="Output"
           id="to-input"
           disabled
-          darkMode
           inputClassName={`!cursor-text !w-30 ${
             result.error === undefined ? "" : "!text-red-500"
           }`}
@@ -85,13 +81,12 @@ const BaseConverter = () => {
       <LabelInput
         labelText="Alphabet (optional)"
         id="base-alphabet-input"
-        darkMode
         inputClassName="!w-[33rem] max-w-full font-[NotoSansMono] text-sm"
         placeholder={DEFAULT_ALPHABET}
         value={customAlphabet}
         setValue={(newVal) => setCustomAlphabet(newVal)}
       />
-      <p className={`text-sm ${result.error ? "text-red-400" : "text-gray-400"}`}>
+      <p className={`text-sm ${result.error ? "text-red-500" : "text-gray-500"}`}>
         {result.error ?? `Bases 2–${maxBase}`}
       </p>
     </div>

@@ -22,8 +22,10 @@ const LabelInput = ({
   disabled,
   darkMode = false,
   spellCheck = false,
+  inline = false,
+  className,
 }: {
-  labelText: string;
+  labelText: React.ReactNode;
   id: string;
   value?: string | number | null;
   checked?: boolean;
@@ -44,11 +46,13 @@ const LabelInput = ({
   disabled?: boolean;
   darkMode?: boolean;
   spellCheck?: boolean;
+  inline?: boolean;
+  className?: string;
 }) => {
   if (!name) name = id;
   return (
-    <div className="flex flex-col items-center w-fit">
-      <label htmlFor={id} className={labelClassName + " text-xl mt-2"}>
+    <div className={`flex flex-col items-center ${inline ? "flex-row gap-3 text-nowrap w-full" : "w-fit"} ${className}`}>
+      <label htmlFor={id} className={labelClassName + " text-xl"}>
         {labelText}
       </label>
       <input
@@ -56,7 +60,7 @@ const LabelInput = ({
         name={name}
         id={id}
         className={`${inputClassName} 
-          ${darkMode ? `border-bg bg-bg` : `border-black dark:border-gray-400 dark:bg-(--color-dark-field)`} 
+          ${darkMode ? `border-bg bg-bg` : `bg-white border-black dark:border-gray-400 dark:bg-(--color-dark-field)`} 
           ${disabled ? "text-gray-500" : `text-jet ${darkMode ? "" : "dark:text-gray-200"} hover:border-blue-600`} 
           w-full leading-8 border-2 pl-1 focus:border-blue-600 focus:ring-0 focus:outline-0 cancel-drag `}
         placeholder={placeholder}

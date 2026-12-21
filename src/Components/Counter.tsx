@@ -74,7 +74,7 @@ const Counter = () => {
         <button
           type="button"
           onClick={addBar}
-          className="border-2 border-white px-2 py-1 rounded-md cursor-pointer hover:text-gray-400 hover:border-gray-400 flex items-center gap-1 text-sm"
+          className="btn !w-auto flex items-center gap-1 text-sm"
         >
           <Plus size={16} /> Add Counter
         </button>
@@ -89,14 +89,14 @@ const Counter = () => {
           return (
             <div
               key={bar.id}
-              className="flex flex-wrap items-center gap-2 border border-gray-500 rounded-md p-2 bg-black/20"
+              className="flex flex-wrap items-center gap-2 border border-gray-500 rounded-md p-2 bg-white/20 dark:bg-black/20"
             >
               <input
                 type="text"
                 value={bar.name}
                 placeholder="Label..."
                 onChange={(e) => updateName(bar.id, e.target.value)}
-                className="flex-1 min-w-24 bg-transparent border-b border-gray-400 px-1 py-0.5 text-white focus:outline-none focus:border-white"
+                className="flex-1 min-w-24 bg-transparent border-b border-gray-400 px-1 py-0.5 focus:outline-none focus:border-white"
               />
 
               <div className="flex items-center gap-1.5">
@@ -104,7 +104,7 @@ const Counter = () => {
                   type="button"
                   onClick={() => changeCount(bar.id, -1)}
                   title="Decrease"
-                  className="border border-white rounded p-1 cursor-pointer hover:text-gray-400 hover:border-gray-400"
+                  className="btn"
                 >
                   <Minus size={14} />
                 </button>
@@ -112,7 +112,7 @@ const Counter = () => {
                 <span
                   className={
                     "min-w-12 text-center font-bold text-lg " +
-                    (atLimit ? "text-green-400" : "text-white")
+                    (atLimit ? "text-green-400" : "")
                   }
                 >
                   {bar.count}
@@ -124,7 +124,7 @@ const Counter = () => {
                   onClick={() => changeCount(bar.id, 1)}
                   disabled={atLimit}
                   title="Increase"
-                  className="border border-white rounded p-1 cursor-pointer hover:text-gray-400 hover:border-gray-400 disabled:opacity-30 disabled:cursor-default"
+                  className="btn"
                 >
                   <Plus size={14} />
                 </button>
@@ -136,14 +136,14 @@ const Counter = () => {
                 placeholder="Limit"
                 title="Optional max limit"
                 onChange={(e) => updateLimit(bar.id, e.target.value)}
-                className="w-16 bg-transparent border border-gray-500 rounded px-1.5 py-0.5 text-sm text-white text-center focus:outline-none focus:border-white"
+                className="w-16 bg-transparent border-2 border-gray-500 rounded px-1.5 py-0.5 text-sm text-center focus:outline-none focus:border-white"
               />
 
               <button
                 type="button"
                 onClick={() => resetCount(bar.id)}
                 title="Reset count"
-                className="p-1 text-gray-400 hover:text-white cursor-pointer"
+                className="btn !w-auto"
               >
                 <RotateCcw size={14} />
               </button>
@@ -153,7 +153,7 @@ const Counter = () => {
                   type="button"
                   onClick={() => removeBar(bar.id)}
                   title="Remove bar"
-                  className="p-1 text-gray-400 hover:text-red-400 cursor-pointer"
+                  className="p-1 text-gray-500 hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 size={14} />
                 </button>

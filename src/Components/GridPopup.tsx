@@ -1,7 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import LabelInput from "./LabelInput";
-import { HeaderButton } from "./Popups";
 
 type ColorChoiceType = {
   shortCut: string;
@@ -263,7 +262,7 @@ const GridPopup = () => {
           />
         </div>
         <div className="flex flex-col items-center">
-          <HeaderButton onClick={resetGrid}>Reset Grid</HeaderButton>
+          <button className="btn" onClick={resetGrid}>Reset Grid</button>
           <LabelInput
             type="checkbox"
             id="paint-input"
