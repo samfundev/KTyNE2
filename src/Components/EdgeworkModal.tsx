@@ -1,5 +1,5 @@
 import { SyntheticEvent, useEffect, useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { InfoIcon, Plus, Trash2 } from "lucide-react";
 import Edgework from "./Edgework";
 import CustomDialog, {
   CustomDialogButton,
@@ -219,20 +219,23 @@ const EdgeworkModal = ({
   const ruleSeedInput = (
     <div className="flex flex-col items-center gap-1">
       <LabelInput
-        labelText="Rule seed"
+        labelText={
+          <>
+            Rule seed
+            <span title="Open manuals reload when changed.">
+              <InfoIcon className="inline align-text-bottom ml-1" />
+            </span>
+          </>
+        }
         id="rule-seed-input"
         type="number"
         placeholder="1"
         min={1}
-        inputClassName={`!w-32 ${ruleSeedIsValid ? "" : "!border-red-500"}`}
+        inputClassName={`${ruleSeedIsValid ? "" : "!border-red-500"}`}
         value={ruleSeed}
         setValue={setRuleSeed}
+        inline
       />
-      <p className="text-sm text-gray-500 w-40">
-        {ruleSeedIsValid
-          ? "Open manuals reload when changed."
-          : "A whole number from 1"}
-      </p>
     </div>
   );
 
@@ -256,6 +259,9 @@ const EdgeworkModal = ({
           <div className="flex flex-col items-center">
             <label htmlFor="edgework-text-input" className="text-xl mt-2">
               Edgework
+              <span title="Batteries and holders (2B 1H, 2 in 1 or 2/1), indicators (lit ones with a *, or in capitals if there are no *; FRK:red for a colour), port plates in brackets, and the serial number, in any order. One line for each bomb; Ctrl+Enter to submit.">
+                <InfoIcon className="inline align-text-bottom ml-1" />
+              </span>
             </label>
             <textarea
               ref={textAreaRef}
@@ -263,7 +269,7 @@ const EdgeworkModal = ({
               placeholder={
                 "ex: 2B 1H // *FRK SND // [DVI, RJ45] [] // AB1CD2\n(one line for each bomb)"
               }
-              className="w-125 border-2 border-black dark:border-gray-400 dark:bg-(--color-dark-field) text-jet dark:text-gray-200 leading-7 pl-1 hover:border-blue-600 focus:border-blue-600 focus:outline-0 resize-none whitespace-pre overflow-x-auto"
+              className="w-125 border-2 border-black dark:border-gray-400 dark:bg-(--color-dark-field) text-jet dark:text-gray-200 leading-7 pl-1 hover:border-blue-600 focus:border-blue-600 focus:outline-0 resize-none whitespace-pre overflow-x-auto mb-2"
               rows={Math.max(2, edgeworkText.split("\n").length)}
               value={edgeworkText}
               autoFocus={true}
@@ -277,79 +283,70 @@ const EdgeworkModal = ({
                   handleFormSubmit(e);
               }}
             />
-            <p className="text-sm text-gray-500 mt-1 w-125">
-              Batteries and holders (2B 1H, 2 in 1 or 2/1), indicators (lit ones
-              with a *, or in capitals if there are no *; FRK:red for a colour),
-              port plates in brackets, and the serial number, in any order. One
-              line for each bomb; Ctrl+Enter to submit.
-            </p>
             {ruleSeedInput}
           </div>
         ) : (
-          <>
-            <div className="flex justify-center gap-2">
-              <LabelInput
-                ref={firstInputRef}
-                labelText="Batteries"
-                id="battery-input"
-                placeholder="0"
-                type="number"
-                inputClassName="!w-32"
-                min={0}
-                max={10}
-                value={fields.batteries}
-                autoFocus={true}
-                setValue={(newVal) => setField("batteries", parseInt(newVal))}
-              />
-              <LabelInput
-                labelText="Holders"
-                id="battery-holder-input"
-                placeholder="0"
-                type="number"
-                inputClassName="!w-32"
-                value={fields.holders}
-                min={0}
-                max={10}
-                setValue={(newVal) => setField("holders", parseInt(newVal))}
-              />
-            </div>
-            <div className="flex justify-center gap-2 w-125">
-              <LabelInput
-                labelText="Lit Indicators"
-                id="lit-inds"
-                placeholder="ex: FRK CLR"
-                value={fields.litInds}
-                setValue={(newVal) => setField("litInds", newVal)}
-              />
-              <LabelInput
-                labelText="Unlit Indicators"
-                id="unlit-inds"
-                placeholder="ex: SIG NSA:blue"
-                value={fields.unlitInds}
-                setValue={(newVal) => setField("unlitInds", newVal)}
-              />
-            </div>
+          <div className="grid grid-cols-2 gap-2">
+            <LabelInput
+              ref={firstInputRef}
+              labelText="Batteries"
+              id="battery-input"
+              placeholder="0"
+              type="number"
+              min={0}
+              max={10}
+              value={fields.batteries}
+              autoFocus={true}
+              setValue={(newVal) => setField("batteries", parseInt(newVal))}
+              inline
+            />
+            <LabelInput
+              labelText="Holders"
+              id="battery-holder-input"
+              placeholder="0"
+              type="number"
+              value={fields.holders}
+              min={0}
+              max={10}
+              setValue={(newVal) => setField("holders", parseInt(newVal))}
+              inline
+            />
+            <LabelInput
+              labelText="Lit"
+              id="lit-inds"
+              placeholder="ex: FRK CLR"
+              value={fields.litInds}
+              setValue={(newVal) => setField("litInds", newVal)}
+              inline
+            />
+            <LabelInput
+              labelText="Unlit"
+              id="unlit-inds"
+              placeholder="ex: SIG NSA:blue"
+              value={fields.unlitInds}
+              setValue={(newVal) => setField("unlitInds", newVal)}
+              inline
+            />
             <LabelInput
               labelText="Ports"
               id="ports-input"
               placeholder="ex: (dvi ps2) (para serial) (empty) (usb hdmi)"
-              inputClassName="!w-125"
+              className="col-span-2"
               value={fields.portPlates}
               setValue={(newVal) => setField("portPlates", newVal)}
+              inline
             />
-            <div className="flex justify-center gap-2 w-125">
-              <LabelInput
-                labelText="Serial Number"
-                id="serial-input"
-                inputClassName="!w-20"
-                value={fields.serial}
-                setValue={(newVal) => setField("serial", newVal)}
-                minlength={6}
-                maxlength={6}
-              />
-              {ruleSeedInput}
-            </div>
-          </>
+            <LabelInput
+              labelText="Serial Number"
+              id="serial-input"
+              value={fields.serial}
+              setValue={(newVal) => setField("serial", newVal)}
+              minlength={6}
+              maxlength={6}
+              inline
+            />
+            {ruleSeedInput}
+          </div>
         )}
         <div className="pt-2 flex gap-2">
           <CustomDialogButton onClick={() => setEdgeworkModalIsOpen(false)}>

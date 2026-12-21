@@ -105,7 +105,7 @@ const MissionsModal = ({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
           />
-          <ul className="h-80 overflow-y-auto border-2 border-black dark:border-gray-500 rounded-md">
+          <ul className="min-h-80 grow basis-0 overflow-y-auto border-2 border-black dark:border-gray-500 rounded-md">
             {loadError && <li className="p-2 text-red-700">{loadError}</li>}
             {!missions && !loadError && <li className="p-2">Loading…</li>}
             {missions && results.length === 0 && (
@@ -146,7 +146,7 @@ const MissionsModal = ({
                   by {selected.authors.join(", ")}
                 </div>
               </div>
-              <div className="text-sm">
+              <div className="text-sm max-h-32 overflow-y-auto">
                 {selected.bombs.map((bomb, index) => (
                   <div key={index}>
                     {selected.bombs.length > 1 && `Bomb ${index + 1}: `}

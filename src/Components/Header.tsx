@@ -30,7 +30,7 @@ const Header = ({
         {ruleSeed !== 1 && (
           <button
             type="button"
-            className="text-white text-sm border-2 border-amber-400 rounded-md px-2 py-1 cursor-pointer hover:text-gray-400"
+            className="text-white border-2 border-amber-400 rounded-md px-2 py-1 cursor-pointer hover:text-gray-400"
             title="Manuals use this rule seed (change it in Edgework)"
             onClick={() => setEdgeworkModalIsOpen(true)}
           >

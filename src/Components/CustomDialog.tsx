@@ -24,40 +24,17 @@ const CustomDialog = ({
     };
   }, [closeOnEscape, onClose, open]);
 
-  const element = document.querySelector("#manual-window");
-  const elementRect = element?.getBoundingClientRect();
-
-  const centerPopups = true; // TODO: Add off center option for popups (for powertools full screen)
-
   return (
     open && (
       <div
-        className="fixed left-0 top-0 z-1 w-full h-full flex bg-black/50"
+        className="fixed left-0 top-0 z-1 w-full h-full overflow-y-auto bg-black/50"
         onMouseDown={onClose}
       >
         <div
-          style={
-            centerPopups
-              ? {
-                  margin: "auto",
-                }
-              : {
-                  marginTop: elementRect?.top,
-                  marginLeft: elementRect?.left,
-                  width: elementRect?.width,
-                  height: elementRect?.height,
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                }
-          }
+          className={`bg-white dark:bg-(--color-dark-surface) dark:text-gray-200 dark:border-gray-500 p-8 my-8 mx-auto border-2 rounded-2xl w-max box-border`}
+          onMouseDown={(e) => e.stopPropagation()}
         >
-          <div
-            className={`bg-white dark:bg-(--color-dark-surface) dark:text-gray-200 dark:border-gray-500 p-8 border-2 rounded-2xl`}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            {children}
-          </div>
+          {children}
         </div>
       </div>
     )
