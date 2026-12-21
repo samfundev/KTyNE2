@@ -267,8 +267,6 @@ const saveWorkspaceModel = (model: KTyNEWorkspaceModel) => {
 
 type KTyNEWorkspaceHandle = WorkspaceImperativeHandle<KTyNETabData>;
 
-const MOD_LIMIT = 250;
-
 /** Turns a preview tab into a regular tab, so the next previewed manual doesn't replace it. */
 const pinManual = (workspace: KTyNEWorkspaceHandle, tabId: string) => {
   const tab = findTab(workspace.getModel(), tabId)?.tab;
@@ -368,14 +366,6 @@ const openManual = (
     });
     workspace.closeTab(previewTab.id);
   } else {
-    const manualTabs = getManualTabs(model);
-    if (manualTabs.length >= MOD_LIMIT) {
-      const oldest = manualTabs.reduce((a, b) =>
-        a.data.openedAt <= b.data.openedAt ? a : b
-      );
-      workspace.closeTab(oldest.id);
-      console.warn(`Mod limit reached. Closing oldest mod (${oldest.title})`);
-    }
     workspace.addTab(tab, { tabsetId: tabset.id });
   }
   if (tabset.collapsed) workspace.expandTabset(tabset.id);
@@ -417,12 +407,10 @@ const openManualList = (
   closeOthers: boolean
 ) => {
   if (closeOthers) closeAllManuals(workspace);
-  // Past the limit, each manual would close one opened just before it
-  const toOpen = manuals.slice(0, MOD_LIMIT);
-  toOpen.forEach(({ modName, manualUrl }) =>
+  manuals.forEach(({ modName, manualUrl }) =>
     openManual(workspace, modName, manualUrl, false)
   );
-  if (toOpen.length > 0) showTab(workspace, manualTabId(toOpen[0].modName));
+  if (manuals.length > 0) showTab(workspace, manualTabId(manuals[0].modName));
 };
 
 const reloadAllManuals = (workspace: KTyNEWorkspaceHandle) => {
