@@ -32,7 +32,7 @@ const GRID_PADDING = 8;
 const GridPopup = () => {
   const [rows, setRows] = useState(5);
   const [cols, setCols] = useState(5);
-  const [currentColor, setCurrentColor] = useState("#000000");
+  const [currentColor, setCurrentColor] = useState(defaultColors[0].color);
   const [cellSize, setCellSize] = useState<number>(3);
   const [paintEnabled, setPaintEnabled] = useState<boolean>(true);
   const [paintOnHover, setPaintOnHover] = useState<boolean>(false);
