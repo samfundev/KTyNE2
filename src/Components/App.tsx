@@ -272,7 +272,7 @@ function App() {
 
   return (
     <div
-      className="h-screen flex flex-col font-[special-elite] relative overflow-hidden no-scrollbar dark:text-gray-200"
+      className="h-screen flex flex-col relative overflow-hidden no-scrollbar dark:text-gray-200"
       // Lets the mod search list close when a manual is clicked (iframes would otherwise swallow the click)
       data-iframes-covered={iframeCovered || undefined}
     >

@@ -188,7 +188,7 @@ const ModSearch = ({
         type="text"
         name="mod-list-select"
         id="mod-list-select"
-        className="bg-white dark:bg-(--color-dark-field) pl-5 border-2 border-black dark:border-gray-500 rounded-md max-w-[85%] pt-[0.2rem]"
+        className="bg-white dark:bg-(--color-dark-field) pl-5 border-2 border-black dark:border-gray-500 rounded-md max-w-[85%]"
         value={query}
         onChange={(e) => {
           setIsOpen(e.target.value.length > 0);
