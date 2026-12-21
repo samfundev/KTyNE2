@@ -145,6 +145,14 @@ const Alphabet = () => {
 
   return (
     <div className="flex flex-col gap-2">
+      <label className="flex items-center gap-1 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={indexByZero}
+          onChange={() => setSetting("alphabetIndexByZero", !indexByZero)}
+        />
+        Count from 0
+      </label>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
         {ALPHABET_ENCODINGS.map((encoding) => (
           <label key={encoding} className="flex items-center gap-1 cursor-pointer">
@@ -156,14 +164,6 @@ const Alphabet = () => {
             {ENCODINGS[encoding].name}
           </label>
         ))}
-        <label className="flex items-center gap-1 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={indexByZero}
-            onChange={() => setSetting("alphabetIndexByZero", !indexByZero)}
-          />
-          Number from 0
-        </label>
       </div>
       <div
         ref={gridRef}
