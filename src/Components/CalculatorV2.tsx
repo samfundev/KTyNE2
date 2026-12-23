@@ -1,6 +1,5 @@
-// Heights of the page's header + tab bar, and footer (measured at widths above ~400px, where the header fits on one line)
-const HIDDEN_TOP = 104;
-const HIDDEN_BOTTOM = 50;
+// Height of the page's tab bar
+const HIDDEN_TOP = 43;
 
 /**
  * Text-Field Calculator v2, embedded from its site.
@@ -11,12 +10,12 @@ const HIDDEN_BOTTOM = 50;
 const CalculatorV2 = () => (
   <div className="relative h-full w-full overflow-hidden bg-[#1e1e1e]">
     <iframe
-      src="https://samfundev.github.io/TextFieldCalculator/Calculator-v2.html"
+      src="https://samfundev.github.io/TextFieldCalculator/Calculator-v2.html?embed"
       title="Text-Field Calculator v2"
       className="absolute left-0 w-full border-0"
       style={{
         top: -HIDDEN_TOP,
-        height: `calc(100% + ${HIDDEN_TOP + HIDDEN_BOTTOM}px)`,
+        height: `calc(100% + ${HIDDEN_TOP}px)`,
       }}
     />
   </div>
