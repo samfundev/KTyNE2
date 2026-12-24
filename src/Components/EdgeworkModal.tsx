@@ -240,7 +240,8 @@ const EdgeworkModal = ({
         }
         ref={ruleSeedRef}
         id="rule-seed-input"
-        type="number"
+        type="text"
+        inputMode="numeric"
         placeholder="1"
         min={1}
         inputClassName={`${ruleSeedIsValid ? "" : "!border-red-500"}`}

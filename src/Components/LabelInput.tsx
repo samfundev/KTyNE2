@@ -24,6 +24,7 @@ const LabelInput = ({
   spellCheck = false,
   inline = false,
   className,
+  ...props
 }: {
   labelText: React.ReactNode;
   id: string;
@@ -48,7 +49,7 @@ const LabelInput = ({
   spellCheck?: boolean;
   inline?: boolean;
   className?: string;
-}) => {
+} & React.HTMLProps<HTMLInputElement>) => {
   if (!name) name = id;
   return (
     <div className={`flex flex-col items-center ${inline ? "flex-row gap-3 text-nowrap w-full" : "w-fit"} ${className}`}>
@@ -78,6 +79,7 @@ const LabelInput = ({
         ref={ref}
         disabled={disabled}
         spellCheck={spellCheck}
+        {...props}
       />
     </div>
   );
