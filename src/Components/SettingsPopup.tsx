@@ -58,6 +58,10 @@ const SettingsPopup = () => {
         id="timerInMenuBar"
       />
       <SettingsToggle
+        toggleText="Show the Counter tool's counters in the menu bar"
+        id="counterInMenuBar"
+      />
+      <SettingsToggle
         toggleText="Confirm popup before page close"
         id="pageCloseConfirmation"
       />

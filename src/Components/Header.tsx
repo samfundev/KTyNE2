@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import Edgework from "./Edgework";
 import { fieldsToBomb } from "../Utils/EdgeworkUtils";
 import { selectBomb, useEdgework } from "../Utils/EdgeworkStore";
@@ -12,6 +13,12 @@ import {
   getTimerRate,
   useTimers,
 } from "../Utils/TimerStore";
+import {
+  changeCount,
+  getLimit,
+  isAtLimit,
+  useCounters,
+} from "../Utils/CounterStore";
 
 const Header = ({
   openTool,
@@ -40,6 +47,7 @@ const Header = ({
         openManuals={openManuals}
       />
       <div className="ml-auto flex items-center gap-2 flex-wrap justify-end">
+        <MenuBarCounters onClick={() => openTool("counter")} />
         <MenuBarTimers onClick={() => openTool("timer")} />
         {ruleSeed !== 1 && (
           <button
@@ -107,6 +115,58 @@ const MenuBarTimers = ({ onClick }: { onClick: () => void }) => {
       {strikes > 0 && <span className="text-gray-400">{rate}×</span>}
     </button>
   );
+};
+
+/** The Counter tool's counters, if they're shown in the menu bar, with buttons to change them. */
+const MenuBarCounters = ({ onClick }: { onClick: () => void }) => {
+  const shown = useSetting("counterInMenuBar");
+  const counters = useCounters();
+  if (!shown) return null;
+  return counters.map((counter) => {
+    const name = counter.name || "Counter";
+    const limit = getLimit(counter);
+    const atLimit = isAtLimit(counter);
+    return (
+      <div
+        key={counter.id}
+        className="flex items-center gap-1 text-white border-2 border-white rounded-md px-2 py-1"
+      >
+        <button
+          type="button"
+          className="max-w-32 truncate cursor-pointer hover:text-gray-400"
+          title={`${name} (open the Counter tool)`}
+          onClick={onClick}
+        >
+          {name}
+        </button>
+        <button
+          type="button"
+          className="p-1 cursor-pointer hover:text-red-400"
+          title={`Decrease ${name}`}
+          onClick={() => changeCount(counter.id, -1)}
+        >
+          <Minus size={14} />
+        </button>
+        <span
+          className={`min-w-6 text-center font-bold tabular-nums ${
+            atLimit ? "text-green-400" : ""
+          }`}
+        >
+          {counter.count}
+          {limit !== undefined && `/${limit}`}
+        </span>
+        <button
+          type="button"
+          className="p-1 cursor-pointer hover:text-green-400 disabled:opacity-40 disabled:cursor-default disabled:hover:text-white"
+          title={`Increase ${name}`}
+          disabled={atLimit}
+          onClick={() => changeCount(counter.id, 1)}
+        >
+          <Plus size={14} />
+        </button>
+      </div>
+    );
+  });
 };
 
 export default Header;

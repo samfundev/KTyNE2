@@ -1,90 +1,43 @@
-import { useState } from "react";
 import { Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
-
-type CounterBar = {
-  id: string;
-  name: string;
-  count: number;
-  limit: string;
-};
+import {
+  addCounter,
+  changeCount,
+  getLimit,
+  isAtLimit,
+  removeCounter,
+  updateCounter,
+  useCounters,
+} from "../Utils/CounterStore";
+import { setSetting, useSetting } from "../Utils/Settings";
 
 const Counter = () => {
-  const [bars, setBars] = useState<CounterBar[]>([
-    { id: crypto.randomUUID(), name: "Counter 1", count: 0, limit: "" },
-  ]);
-
-  const addBar = () => {
-    setBars((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        name: "Counter " + (prev.length + 1),
-        count: 0,
-        limit: "",
-      },
-    ]);
-  };
-
-  const removeBar = (id: string) => {
-    setBars((prev) => prev.filter((bar) => bar.id !== id));
-  };
-
-  const updateName = (id: string, name: string) => {
-    setBars((prev) =>
-      prev.map((bar) => (bar.id === id ? { ...bar, name } : bar))
-    );
-  };
-
-  const updateLimit = (id: string, limit: string) => {
-    setBars((prev) =>
-      prev.map((bar) => {
-        if (bar.id !== id) return bar;
-        const parsed = parseInt(limit, 10);
-        const clampedCount =
-          !isNaN(parsed) && bar.count > parsed ? parsed : bar.count;
-        return { ...bar, limit, count: clampedCount };
-      })
-    );
-  };
-
-  const changeCount = (id: string, delta: number) => {
-    setBars((prev) =>
-      prev.map((bar) => {
-        if (bar.id !== id) return bar;
-        const parsedLimit = parseInt(bar.limit, 10);
-        const hasLimit = bar.limit.trim() !== "" && !isNaN(parsedLimit);
-        let nextCount = bar.count + delta;
-        if (hasLimit && nextCount > parsedLimit) {
-          nextCount = parsedLimit;
-        }
-        return { ...bar, count: nextCount };
-      })
-    );
-  };
-
-  const resetCount = (id: string) => {
-    setBars((prev) =>
-      prev.map((bar) => (bar.id === id ? { ...bar, count: 0 } : bar))
-    );
-  };
+  const bars = useCounters();
+  const counterInMenuBar = useSetting("counterInMenuBar");
 
   return (
     <div className="w-full h-full flex flex-col gap-2">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-2">
         <button
           type="button"
-          onClick={addBar}
+          onClick={addCounter}
           className="btn !w-auto flex items-center gap-1 text-sm"
         >
           <Plus size={16} /> Add Counter
         </button>
+        <label className="flex items-center gap-2 text-sm cursor-pointer cancel-drag">
+          <input
+            type="checkbox"
+            checked={counterInMenuBar}
+            onChange={(e) => setSetting("counterInMenuBar", e.target.checked)}
+          />
+          Show in menu bar
+        </label>
       </div>
 
       <div className="flex-1 overflow-y-auto flex flex-col gap-2 pr-1">
         {bars.map((bar) => {
-          const parsedLimit = parseInt(bar.limit, 10);
-          const hasLimit = bar.limit.trim() !== "" && !isNaN(parsedLimit);
-          const atLimit = hasLimit && bar.count >= parsedLimit;
+          const limit = getLimit(bar);
+          const atLimit = isAtLimit(bar);
 
           return (
             <div
@@ -95,7 +48,10 @@ const Counter = () => {
                 type="text"
                 value={bar.name}
                 placeholder="Label..."
-                onChange={(e) => updateName(bar.id, e.target.value)}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  updateCounter(bar.id, () => ({ name }));
+                }}
                 className="flex-1 min-w-24 bg-transparent border-b border-gray-400 px-1 py-0.5 focus:outline-none focus:border-white"
               />
 
@@ -116,7 +72,7 @@ const Counter = () => {
                   }
                 >
                   {bar.count}
-                  {hasLimit ? "/" + parsedLimit : ""}
+                  {limit !== undefined ? "/" + limit : ""}
                 </span>
 
                 <button
@@ -135,13 +91,16 @@ const Counter = () => {
                 value={bar.limit}
                 placeholder="Limit"
                 title="Optional max limit"
-                onChange={(e) => updateLimit(bar.id, e.target.value)}
+                onChange={(e) => {
+                  const limit = e.target.value;
+                  updateCounter(bar.id, () => ({ limit }));
+                }}
                 className="w-16 bg-transparent border-2 border-gray-500 rounded px-1.5 py-0.5 text-sm text-center focus:outline-none focus:border-white"
               />
 
               <button
                 type="button"
-                onClick={() => resetCount(bar.id)}
+                onClick={() => updateCounter(bar.id, () => ({ count: 0 }))}
                 title="Reset count"
                 className="btn !w-auto"
               >
@@ -151,7 +110,7 @@ const Counter = () => {
               {bars.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => removeBar(bar.id)}
+                  onClick={() => removeCounter(bar.id)}
                   title="Remove bar"
                   className="p-1 text-gray-500 hover:text-red-400 cursor-pointer"
                 >

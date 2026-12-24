@@ -38,6 +38,8 @@ const SETTING_DEFAULTS = {
   manualLanguage: "",
   /** The Timer tool's timers are also shown in the menu bar. */
   timerInMenuBar: false,
+  /** The Counter tool's counters are also shown in the menu bar. */
+  counterInMenuBar: false,
 };
 
 type Settings = typeof SETTING_DEFAULTS;
