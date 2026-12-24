@@ -1,4 +1,4 @@
-import { getManualUrl, getModuleIdToName } from "./ModSearchUtils";
+import { getManualUrl, getModuleIdToName, sortModNames } from "./ModSearchUtils";
 
 const MISSIONS_URL = "https://bombs.samfun.dev/json/missionsreduced";
 
@@ -60,8 +60,7 @@ const getMissionManuals = async (mission: Mission): Promise<MissionManuals> => {
     else skipped.push(moduleId);
   }
   return {
-    manuals: [...names]
-      .sort((a, b) => a.localeCompare(b))
+    manuals: sortModNames([...names])
       .map((modName) => ({ modName, manualUrl: getManualUrl(modName) })),
     skipped,
   };

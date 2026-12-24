@@ -93,7 +93,7 @@ const getSortKey = (modName: string) =>
   (modSortKeys.get(modName) ?? getDefaultSortKey(modName)).toLowerCase();
 
 /** Sorts module names like the repository does (by sort key, so "The Button" is under B). */
-const sortModNames = (modNames: string[]) =>
+export const sortModNames = (modNames: string[]) =>
   modNames
     .map((modName) => ({ modName, key: getSortKey(modName) }))
     .sort((a, b) =>
