@@ -119,7 +119,7 @@ const TimerPopup = () => {
 };
 
 /**
- * A timer's length in seconds, from e.g. "5m30s", "1h", "1h5m", "90s", "5" (minutes),
+ * A timer's length in seconds, from e.g. "5m30s", "1h", "1h5m", "90s", "5" (seconds),
  * "5:30" (m:ss) or "1:05:30" (h:mm:ss); undefined if it isn't a time.
  */
 const parseTimerInput = (input: string): number | undefined => {
@@ -132,7 +132,7 @@ const parseTimerInput = (input: string): number | undefined => {
     return +hours * 3600 + +minutes * 60 + +seconds;
   }
 
-  // A number with no unit is in minutes ("5", "1h30"), except after minutes ("5m30" is 5m30s)
+  // A number with no unit is minutes only after hours ("1h5" is 1h5m) unless it has a seconds unit ("1h5s")
   const units = text.match(
     new RegExp(String.raw`^(?:${number}\s*h)?\s*(?:${number}\s*m)?\s*(?:${number}\s*(s)?)?$`)
   );
@@ -140,7 +140,7 @@ const parseTimerInput = (input: string): number | undefined => {
   const [, hours, minutes, last, secondsUnit] = units;
   let seconds = +(hours ?? 0) * 3600 + +(minutes ?? 0) * 60;
   if (last !== undefined)
-    seconds += secondsUnit || minutes !== undefined ? +last : +last * 60;
+    seconds += hours && !minutes && !secondsUnit ? +last * 60 : +last;
   return seconds > 0 ? seconds : undefined;
 };
 
