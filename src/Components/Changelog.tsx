@@ -1,6 +1,31 @@
 /** What's changed, newest first. */
 const CHANGES: { date: string; changes: string[] }[] = [
   {
+    date: "December 23, 2026",
+    changes: [
+      "Counters can be shown in the menu bar, with buttons to change them (turn it on in the Counter tool or Settings). They're also kept when the Counter tab is closed.",
+      "A number on its own in the Timer is seconds rather than minutes, and timers only turn red once they run out.",
+      "A mission's manuals open in the right order, ignoring a leading \"The\".",
+      "Serial numbers in one-line edgework can start with \"#=\".",
+      "Both Text-Field Calculators fit their tabs better.",
+    ],
+  },
+  {
+    date: "December 20, 2026",
+    changes: [
+      "A Counter tool, for keeping count of things with optional limits.",
+      "Timers can be shown in the menu bar, and keep running when the Timer tab is closed. They count past zero, so you can see how long ago they ran out, and have a new alarm.",
+      "The Grid can be used with the keyboard: arrow keys move between squares, Enter edits a square's text, and Ctrl+Z and Ctrl+Y undo and redo.",
+      "Painting a Grid square its own colour clears it, and dragging paints every square like the first. Edges can only be changed with \"Edit edges\" on.",
+      "A more compact Edgework dialog. Clicking the rule seed in the menu bar goes straight to its field.",
+      "One-line edgework accepts \"_\" for unlit indicators and \"#\" before the serial number.",
+      "Missions are sorted ignoring a leading \"The\".",
+      "No limit on how many manuals can be open.",
+      "The tools match the light theme, and more of the text is in an easier to read font.",
+      "The FAQ and this changelog are under a new Info menu.",
+    ],
+  },
+  {
     date: "December 13, 2026",
     changes: [
       "The timer runs faster with strikes, like the game, and accepts hours (1h30m or 1:30:00).",
