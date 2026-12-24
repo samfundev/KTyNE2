@@ -101,7 +101,7 @@ const TimerPopup = () => {
             <div key={timer.id} className="flex gap-2">
               <p
                 className={`cancel-drag w-20 pl-1 tabular-nums ${
-                  timeLeft < 60 ? "text-red-500" : ""
+                  timeLeft < 0 ? "text-red-500" : ""
                 }`}
               >
                 {formatTimeLeft(timeLeft)}
