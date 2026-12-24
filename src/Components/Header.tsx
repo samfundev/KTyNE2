@@ -99,7 +99,7 @@ const MenuBarTimers = ({ onClick }: { onClick: () => void }) => {
       {timers.map((timer) => {
         const timeLeft = getTimeLeft(timer, rate, now);
         return (
-          <span key={timer.id} className={timeLeft < 60 ? "text-red-400" : ""}>
+          <span key={timer.id} className={timeLeft < 0 ? "text-red-400" : ""}>
             {formatTimeLeft(timeLeft)}
           </span>
         );

@@ -20,7 +20,7 @@ const TimerPopup = () => {
   const rate = getTimerRate(strikeCount);
 
   const createNewTimer = () => {
-    const length = parseTimerInput(timerInput || "5:00");
+    const length = parseTimerInput(timerInput);
     if (length === undefined) {
       setInputError(true);
       return;
@@ -85,16 +85,16 @@ const TimerPopup = () => {
             )}
           </div>
         </div>
+        <label className="ms-auto self-start flex items-center gap-2 mt-2 text-sm cursor-pointer cancel-drag">
+          <input
+            type="checkbox"
+            checked={timerInMenuBar}
+            onChange={(e) => setSetting("timerInMenuBar", e.target.checked)}
+          />
+          Show in menu bar
+        </label>
       </div>
-      <label className="flex items-center gap-2 mt-2 text-sm cursor-pointer cancel-drag">
-        <input
-          type="checkbox"
-          checked={timerInMenuBar}
-          onChange={(e) => setSetting("timerInMenuBar", e.target.checked)}
-        />
-        Show in menu bar
-      </label>
-      <div className="mt-2">
+      <div>
         {timers.map((timer) => {
           const timeLeft = getTimeLeft(timer, rate, now);
           return (
