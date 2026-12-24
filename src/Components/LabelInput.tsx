@@ -49,7 +49,7 @@ const LabelInput = ({
   spellCheck?: boolean;
   inline?: boolean;
   className?: string;
-} & React.HTMLProps<HTMLInputElement>) => {
+} & Omit<React.HTMLProps<HTMLInputElement>, "value">) => {
   if (!name) name = id;
   return (
     <div className={`flex flex-col items-center ${inline ? "flex-row gap-3 text-nowrap w-full" : "w-fit"} ${className}`}>
