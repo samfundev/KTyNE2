@@ -96,10 +96,9 @@ const subscribe = (listener: () => void) => {
 /** The timers, which re-render the component as they count down. */
 const useTimers = () => useSyncExternalStore(subscribe, () => state);
 
-/** Like the bomb: h:mm:ss, m:ss, or ss.s in the last minute; a minus sign once it's run out. */
+/** Like the bomb: h:mm:ss, m:ss; a minus sign once it's run out. */
 const formatTimeLeft = (timeLeft: number): string => {
   if (timeLeft < 0) return "-" + formatTimeLeft(-timeLeft);
-  if (timeLeft < 60) return timeLeft.toFixed(1);
   const seconds = Math.floor(timeLeft);
   const pad = (value: number) => String(value).padStart(2, "0");
   if (seconds >= 3600)
