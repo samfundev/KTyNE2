@@ -442,7 +442,7 @@ const GridPopup = () => {
             name="color-input"
             id="color-input"
             value={currentColor}
-            className="h-full border-2 border-black"
+            className="h-full w-12 border-2 border-black"
             onChange={(e) => setCurrentColor(e.target.value)}
           />
         </div>
