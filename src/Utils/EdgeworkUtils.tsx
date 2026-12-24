@@ -167,7 +167,11 @@ export const parseEdgeworkString = (text: string): EdgeworkFields => {
     const indicator = parseIndicator(token, isLit(token));
     if (indicator)
       (indicator.lit ? litInds : unlitInds).push(formatIndicator(indicator, false));
-    else if (/^#?[a-z0-9]{6}$/i.test(token) && !serial) serial = token;
+    else
+    {
+      const matches = /[a-z0-9]{6}/i.exec(token);
+      if (matches && !serial) serial = matches[0];
+    }
   }
 
   return {
